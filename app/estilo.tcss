@@ -1,0 +1,98 @@
+/* ===== Prototipo paso 1: solo aspecto =====
+   Colores con significado: azul = marca y acción principal, ámbar = aviso, rojo = peligro, verde = correcto.
+   El foco NO usa relleno de color: se ve con subrayado y un fondo apenas más claro. */
+Screen { layout: vertical; overflow: hidden; }
+
+/* ---- marco ---- */
+#barra { height: 1; background: $primary; color: $background; padding: 0 2; }
+#nav { height: 1; background: $surface; padding: 0 1; margin-bottom: 1; }
+#nav Button { background: transparent; color: $text-muted; margin: 0 2 0 0; }
+#nav Button.activa { background: $surface; color: $primary; text-style: bold underline; }
+#nav Button:hover { color: $text; }
+ContentSwitcher { width: 1fr; height: 1fr; }
+.pagina { padding: 0 2; height: 100%; scrollbar-size-vertical: 1; }
+Footer { background: $surface; }
+Footer FooterKey .footer-key--key { color: $primary; background: transparent; text-style: bold; }
+
+/* ---- texto ---- */
+.titulo-pagina { text-style: bold; color: $primary; margin-bottom: 1; height: auto; }
+.nota, .ayuda { color: $text-muted; height: auto; }
+.bloque { text-style: bold; color: $text-muted; margin-top: 1; border-bottom: solid $panel; width: 100%; }
+.error { color: $error; height: auto; }
+.despues { margin-bottom: 1; }
+.resumen { background: $surface; border-left: thick $primary; padding: 0 2; margin-bottom: 1; height: auto; }
+
+/* ---- avisos por gravedad ---- */
+#pendientes { height: auto; }
+.aviso { height: auto; padding: 0 2; margin-bottom: 1; background: $surface; border-left: thick $secondary; }
+.aviso.aviso { border-left: thick $warning; }
+.aviso.peligro { border-left: thick $error; }
+.aviso.bien { border-left: thick $success; color: $success; }
+#inicio-acciones { height: auto; }
+#inicio-acciones .grupo, #inicio-acciones .fila { width: auto; }
+
+/* ---- botones: una línea, color según lo que hacen ---- */
+Button { min-width: 0; width: auto; margin: 0 1 0 0; }
+Button.-textual-compact { background: $panel; color: $text; }
+Button.-textual-compact.-primary { background: $primary; color: $background; text-style: bold; }
+Button.-textual-compact.peligro { background: transparent; color: $error; text-style: none; border: none; }
+Button.-textual-compact.peligro:hover { background: $error 25%; }
+Button.volver { background: transparent; color: $text-muted; }
+Button:hover { text-style: bold; }
+Button:focus, Button.-textual-compact:focus { text-style: bold underline; background: $primary 35%; color: $text; }
+Button.-primary:focus, Button.-textual-compact.-primary:focus { background: $primary; color: $background; text-style: bold underline; }
+Button.peligro:focus { background: $error 35%; color: $text; }
+#nav Button:focus { background: $surface; color: $primary; }
+
+/* ---- filas y paneles con título en el borde ---- */
+.fila { height: 1; width: 100%; }
+.fila > .rotulo { width: 10; color: $text-muted; }
+.botones { height: 1; margin-top: 1; }
+.grupo { height: auto; }
+.panel { border: round $panel; border-title-color: $primary; border-title-style: bold; padding: 0 1; margin-bottom: 1; }
+.panel:focus-within { border: round $primary 60%; }
+#f-delicado { border: round $error 50%; border-title-color: $error; }
+#f-apagada { border: round $warning 60%; border-title-color: $warning; }
+.persona { text-style: bold; color: $text; background: transparent; width: auto; margin-bottom: 0; border-bottom: heavy $primary; }
+#ficha-datos { color: $text-muted; margin-top: 1; }
+
+/* ---- Servidor: una línea por ajuste, el estado a la derecha del nombre ---- */
+.ajuste { height: 2; border-bottom: solid $panel; }
+.col-nombre { width: 28; text-style: bold; }
+.col-valor { width: 1fr; color: $text-muted; }
+.col-valor.aviso-v { color: $warning; }
+.col-valor.bien-v { color: $success; }
+
+/* ---- tablas ---- */
+DataTable { height: auto; max-height: 14; background: transparent; }
+DataTable > .datatable--header { background: $panel; color: $text; text-style: bold; }
+DataTable > .datatable--cursor { background: $primary 40%; color: $text; text-style: bold; }
+DataTable > .datatable--even-row { background: $surface; }
+DataTable:focus > .datatable--cursor { background: $primary 60%; }
+#tabla-personas { max-height: 20; }
+#tabla-areas, #tabla-grupos, #tabla-etapas { max-height: 14; }
+#filtro { margin-bottom: 1; background: $panel; }
+Input.-textual-compact, Select > SelectCurrent { background: $panel; }
+Input:focus { background: $primary 25%; }
+
+/* ---- ventanas emergentes ---- */
+ModalScreen { align: center middle; background: $background 70%; }
+.caja { width: 66; max-width: 96%; height: auto; max-height: 92%; border: tall $primary; background: $surface; padding: 0 2; }
+.caja.ancha { width: 92%; }
+.titulo { text-style: bold; color: $primary; margin-bottom: 1; }
+.cuerpo { height: auto; max-height: 100%; }
+Formulario VerticalScroll, Confirmar VerticalScroll, Texto VerticalScroll { max-height: 20; }
+.-bajo Formulario VerticalScroll, .-bajo Confirmar VerticalScroll, .-bajo Texto VerticalScroll { max-height: 14; }
+.campo { color: $text-muted; margin-top: 1; }
+.-bajo .campo { margin-top: 0; }
+.-bajo .titulo { margin-bottom: 0; }
+Elegir OptionList { max-height: 14; border: none; background: transparent; }
+.caja .persona { margin-bottom: 1; }
+
+/* ---- entrega de claves ---- */
+Entrega { background: $surface; align: left top; }
+#entrega-titulo { height: 1; width: 100%; background: $accent; color: $background; text-style: bold; }
+#entrega-cuerpo { height: auto; }
+#qr { width: 45; height: 23; }
+#entrega-datos { width: 1fr; height: auto; padding: 1 2; }
+.dato { text-style: bold; }

@@ -1,0 +1,8 @@
+[Unit]
+Description=Watchtower Vault: revision de accesos y avisos
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wv-access scan
+Nice=10

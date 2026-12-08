@@ -1,0 +1,19 @@
+# /etc/wv-vpn/webmin-modules.list - Webmin access of every admin account (root:root 640)
+# One line per allowed module: <module> [permission=value ...]
+# Modules not listed here are hidden and refused. The permissions override the module defaults
+# (written to /etc/webmin/<module>/<admin>.acl); Webmin itself is not modified.
+# After editing: `wv-vpn webmin-sync`, then `wv-vpn check`.
+# The initial account (wv.conf breakglass) is not touched.
+
+# terminal in the browser (`sudo wv-app`); user=* : only as the logged-in admin, never ?user=root
+xterm          user=* noconfig=1
+# dashboard
+system-status
+# view processes; no "run command", no changes
+proc           run=0 edit=0 noconfig=1
+# system logs; any=0 : no opening arbitrary files by path
+logviewer      any=0 noconfig=1
+# actions done in Webmin
+webminlog
+# preferences of the own account
+change-user

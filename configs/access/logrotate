@@ -1,0 +1,10 @@
+# managed by access-setup.sh - weekly, 13 old files kept (about 3 months)
+/var/log/wv-access.log {
+    weekly
+    rotate 13
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 root adm
+}

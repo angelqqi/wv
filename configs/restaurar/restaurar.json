@@ -1,0 +1,25 @@
+{
+  "keep": 20,
+  "dir": "auto",
+  "paths": [
+    "/etc/wv-vpn",
+    "/etc/samba",
+    "/etc/openvpn",
+    "/etc/ssh",
+    "/etc/ufw",
+    "/etc/audit",
+    "/etc/aide",
+    "/etc/fail2ban",
+    "/etc/webmin",
+    "/etc/pam.d",
+    "/etc/security",
+    "/etc/sysctl.d",
+    "/etc/modprobe.d",
+    "/etc/apparmor.d",
+    "/etc/chrony",
+    "/etc/netplan",
+    "/etc/fstab",
+    "/etc/systemd/system"
+  ],
+  "exclude": []
+}

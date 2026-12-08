@@ -1,0 +1,9 @@
+{
+  "interval_minutes": 5,
+  "workdays": ["lun", "mar", "mie", "jue", "vie"],
+  "start": "08:00",
+  "end": "19:00",
+  "daily_time": "08:00",
+  "daily_summary": false,
+  "daily_check": true
+}

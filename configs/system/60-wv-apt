@@ -1,0 +1,2 @@
+// CIS 1.2.1.15: reject stale/future repository metadata (default, declared explicitly)
+Acquire::Check-Date "true";

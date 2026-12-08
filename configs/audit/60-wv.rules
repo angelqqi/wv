@@ -1,0 +1,97 @@
+# Watchtower Vault - reglas de auditd (CIS 6.2.3 seleccionado + proyecto)
+# Destino: /etc/audit/rules.d/60-wv.rules. Los programas privilegiados (6.2.3.10) se generan en el servidor.
+# Sin -e 2 ni -f 2 (decision: escala pyme).
+
+-c
+
+## CIS 6.2.3.1 sudoers
+-a always,exit -F arch=b64 -F path=/etc/sudoers -F perm=wa -k scope
+-a always,exit -F arch=b64 -F dir=/etc/sudoers.d/ -F perm=wa -k scope
+
+## CIS 6.2.3.2 ejecutar como otro usuario
+-a always,exit -F arch=b64 -S execve -C uid!=euid -F auid!=unset -k user_emulation
+-a always,exit -F arch=b32 -S execve -C uid!=euid -F auid!=unset -k user_emulation
+
+## CIS 6.2.3.4 fecha y hora
+-a always,exit -F arch=b64 -S adjtimex,settimeofday -k time-change
+-a always,exit -F arch=b32 -S adjtimex,settimeofday -k time-change
+-a always,exit -F arch=b64 -S clock_settime -F a0=0x0 -k time-change
+-a always,exit -F arch=b32 -S clock_settime -F a0=0x0 -k time-change
+-a always,exit -F arch=b64 -F path=/etc/localtime -F perm=wa -k localtime-change
+
+## CIS 6.2.3.5-8 nombre, avisos y red
+-a always,exit -F arch=b64 -S sethostname,setdomainname -k system-locale
+-a always,exit -F arch=b32 -S sethostname,setdomainname -k system-locale
+-a always,exit -F arch=b64 -F path=/etc/issue -F perm=wa -k system-locale
+-a always,exit -F arch=b64 -F path=/etc/issue.net -F perm=wa -k system-locale
+-a always,exit -F arch=b64 -F path=/etc/hosts -F perm=wa -k system-locale
+-a always,exit -F arch=b64 -F path=/etc/hostname -F perm=wa -k system-locale
+-a always,exit -F arch=b64 -F dir=/etc/netplan/ -F perm=wa -k system-locale
+
+## CIS 6.2.3.12-17 identidad y PAM
+-a always,exit -F arch=b64 -F path=/etc/group -F perm=wa -k identity
+-a always,exit -F arch=b64 -F path=/etc/passwd -F perm=wa -k identity
+-a always,exit -F arch=b64 -F path=/etc/gshadow -F perm=wa -k identity
+-a always,exit -F arch=b64 -F path=/etc/shadow -F perm=wa -k identity
+-a always,exit -F arch=b64 -F path=/etc/security/opasswd -F perm=wa -k identity
+-a always,exit -F arch=b64 -F path=/etc/nsswitch.conf -F perm=wa -k identity
+-a always,exit -F arch=b64 -F path=/etc/pam.conf -F perm=wa -k identity
+-a always,exit -F arch=b64 -F dir=/etc/pam.d/ -F perm=wa -k identity
+
+## CIS 6.2.3.22-23 sesiones e ingresos
+-a always,exit -F arch=b64 -F path=/var/run/utmp -F perm=wa -k session
+-a always,exit -F arch=b64 -F path=/var/log/wtmp -F perm=wa -k session
+-a always,exit -F arch=b64 -F path=/var/log/btmp -F perm=wa -k session
+-a always,exit -F arch=b64 -F path=/var/log/lastlog -F perm=wa -k logins
+-a always,exit -F arch=b64 -F dir=/var/run/faillock/ -F perm=wa -k logins
+
+## CIS 6.2.3.26 AppArmor
+-a always,exit -F arch=b64 -F dir=/etc/apparmor/ -F perm=wa -k MAC-policy
+-a always,exit -F arch=b64 -F dir=/etc/apparmor.d/ -F perm=wa -k MAC-policy
+
+## CIS 6.2.3.30 usermod
+-a always,exit -F arch=b64 -F path=/usr/sbin/usermod -F perm=x -F auid>=1000 -F auid!=unset -k usermod
+
+## CIS 6.2.3.31-33 modulos del kernel
+-a always,exit -F arch=b64 -F path=/usr/bin/kmod -F perm=x -F auid>=1000 -F auid!=unset -k kernel_modules
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -F auid>=1000 -F auid!=unset -k kernel_modules
+-a always,exit -F arch=b32 -S init_module,finit_module,delete_module -F auid>=1000 -F auid!=unset -k kernel_modules
+
+## Propias del proyecto: servicios y scripts
+-a always,exit -F arch=b64 -F path=/etc/ssh/sshd_config -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/ssh/sshd_config.d/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/samba/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/openvpn/server/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/openvpn/ccd/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/ufw/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/fail2ban/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F path=/etc/webmin/miniserv.conf -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F path=/etc/webmin/miniserv.users -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F path=/etc/webmin/webmin.acl -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/wv-vpn/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/usr/local/sbin/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/opt/watchtower/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/audit/ -F perm=wa -k wv-config
+
+## Propias del proyecto: rutas que AIDE vigila, para saber quien las cambio
+## (las carpetas .ssh se generan en el servidor: wv-aide apply -> 62-wv-ssh-keys.rules)
+-a always,exit -F arch=b64 -F dir=/etc/systemd/system/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/cron.d/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/cron.hourly/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/cron.daily/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/cron.weekly/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/cron.monthly/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/var/spool/cron/crontabs/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/apt/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/usr/share/keyrings/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/sysctl.d/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/modprobe.d/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/security/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/default/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/etc/aide/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F dir=/boot/ -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F path=/etc/crontab -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F path=/etc/sysctl.conf -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F path=/etc/subuid -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F path=/etc/subgid -F perm=wa -k wv-config
+-a always,exit -F arch=b64 -F path=/etc/login.defs -F perm=wa -k wv-config

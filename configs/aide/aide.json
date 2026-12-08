@@ -1,0 +1,171 @@
+{
+  "check_in_wv_check": true,
+  "daily_time": "01:50",
+  "random_delay_minutes": 120,
+  "groups": [
+    {
+      "name": "cuentas",
+      "title": "Cuentas y privilegios",
+      "attrs": "content",
+      "enabled": true,
+      "paths": [
+        "/etc/passwd",
+        "/etc/shadow",
+        "/etc/group",
+        "/etc/gshadow",
+        "/etc/subuid",
+        "/etc/subgid",
+        "/etc/sudoers",
+        "/etc/sudoers.d"
+      ]
+    },
+    {
+      "name": "autenticacion",
+      "title": "Autenticación",
+      "attrs": "content",
+      "enabled": true,
+      "paths": [
+        "/etc/pam.d",
+        "/etc/pam.conf",
+        "/etc/security",
+        "/etc/nsswitch.conf",
+        "/etc/login.defs"
+      ]
+    },
+    {
+      "name": "acceso-remoto",
+      "title": "Acceso remoto SSH",
+      "attrs": "content",
+      "enabled": true,
+      "paths": [
+        "/etc/ssh",
+        "/root/.ssh/authorized_keys",
+        "/root/.ssh/authorized_keys2",
+        "/home/*/.ssh/authorized_keys",
+        "/home/*/.ssh/authorized_keys2"
+      ]
+    },
+    {
+      "name": "red",
+      "title": "Red y cortafuegos",
+      "attrs": "content",
+      "enabled": true,
+      "paths": [
+        "/etc/netplan",
+        "/etc/hosts",
+        "/etc/hostname",
+        "/etc/ufw",
+        "/etc/default/ufw"
+      ]
+    },
+    {
+      "name": "servicios",
+      "title": "Samba, OpenVPN, Webmin y wv",
+      "attrs": "content",
+      "enabled": true,
+      "paths": [
+        "/etc/samba",
+        "/etc/openvpn",
+        "/etc/webmin/miniserv.conf",
+        "/etc/webmin/miniserv.users",
+        "/etc/webmin/webmin.acl",
+        "/etc/webmin/*.acl",
+        "/etc/webmin/*/*.acl",
+        "/etc/wv-vpn"
+      ]
+    },
+    {
+      "name": "codigos-otp",
+      "title": "Códigos OTP (solo dueño y permisos)",
+      "attrs": "perms",
+      "enabled": true,
+      "paths": [
+        "/etc/openvpn/otp/*"
+      ]
+    },
+    {
+      "name": "protecciones",
+      "title": "Protecciones",
+      "attrs": "content",
+      "enabled": true,
+      "paths": [
+        "/etc/apparmor.d",
+        "/etc/audit",
+        "/etc/fail2ban",
+        "/etc/sysctl.conf",
+        "/etc/sysctl.d",
+        "/etc/modprobe.d",
+        "/etc/aide",
+        "/etc/default/aide"
+      ]
+    },
+    {
+      "name": "arranque-automatico",
+      "title": "Arranque automático y tareas",
+      "attrs": "content",
+      "enabled": true,
+      "paths": [
+        "/etc/systemd/system",
+        "/etc/crontab",
+        "/etc/cron.d",
+        "/etc/cron.hourly",
+        "/etc/cron.daily",
+        "/etc/cron.weekly",
+        "/etc/cron.monthly",
+        "/var/spool/cron/crontabs"
+      ]
+    },
+    {
+      "name": "actualizaciones",
+      "title": "Orígenes de actualización",
+      "attrs": "content",
+      "enabled": true,
+      "paths": [
+        "/etc/apt",
+        "/usr/share/keyrings"
+      ]
+    },
+    {
+      "name": "programas",
+      "title": "Programas del sistema y propios",
+      "attrs": "content",
+      "enabled": true,
+      "paths": [
+        "/usr/bin",
+        "/usr/sbin",
+        "/usr/local/bin",
+        "/usr/local/sbin",
+        "/usr/local/lib/wv-vpn",
+        "/opt/watchtower"
+      ]
+    },
+    {
+      "name": "auditoria",
+      "title": "Herramientas de auditoría",
+      "attrs": "tools",
+      "enabled": true,
+      "paths": [
+        "/usr/sbin/auditctl",
+        "/usr/sbin/auditd",
+        "/usr/sbin/ausearch",
+        "/usr/sbin/aureport",
+        "/usr/sbin/augenrules"
+      ]
+    },
+    {
+      "name": "arranque",
+      "title": "Arranque del equipo",
+      "attrs": "content",
+      "enabled": true,
+      "paths": [
+        "/boot",
+        "/etc/default/grub",
+        "/etc/default/grub.d"
+      ]
+    }
+  ],
+  "exclude": [
+    "/boot/grub/grubenv",
+    "/usr/local/lib/wv-vpn/__pycache__"
+  ]
+}

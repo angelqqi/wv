@@ -1,0 +1,14 @@
+#!/bin/sh
+# /usr/local/lib/wv-vpn/tls-verify - OpenVPN tls-crypt-v2-verify hook (runs as nobody).
+# Client key metadata = "<user>:<keyid>". Exit 0 = accept. Anything unexpected = reject.
+REVOKED=${WV_REVOKED:-/etc/openvpn/tls-revoked.list}
+[ "${metadata_type:-}" = 0 ] || exit 1
+meta=$(cat "${metadata_file:-/nonexistent}" 2>/dev/null) || exit 1
+case $meta in *:*) ;; *) exit 1 ;; esac
+id=${meta##*:}
+case $id in ''|*[!0-9a-f]*) exit 1 ;; esac
+[ "${#id}" -eq 16 ] || exit 1
+[ -r "$REVOKED" ] || exit 1
+grep -qxF -- "$id" "$REVOKED"
+[ $? -eq 1 ] || exit 1   # 0 = revoked, >1 = grep error
+exit 0

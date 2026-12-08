@@ -1,0 +1,4 @@
+# /etc/pam.d/openvpn : password (unix) + TOTP (secret per user in /etc/openvpn/otp/<user>)
+auth     required pam_unix.so
+auth     required pam_google_authenticator.so secret=/etc/openvpn/otp/${USER} user=root
+account  required pam_unix.so

@@ -1,0 +1,29 @@
+[DEFAULT]
+backend = systemd
+banaction = ufw
+banaction_allports = ufw
+# @ADMIN_PC@ = optional admin PC that is never banned (installer fills or removes it; wv-setip changes it later).
+# An exempt IP is a point of failure: leave only loopback if not needed.
+ignoreip = 127.0.0.1/8 ::1 @ADMIN_PC@
+maxretry = 3
+findtime = 10m
+bantime = 1h
+
+[sshd]
+enabled = true
+
+[webmin-auth]
+enabled = true
+maxretry = 4
+port = 10000
+backend = systemd
+journalmatch = SYSLOG_IDENTIFIER=webmin
+
+[wv-openvpn]
+enabled = true
+maxretry = 4
+filter = wv-openvpn
+port = 1194
+protocol = udp
+backend = systemd
+journalmatch = _SYSTEMD_UNIT=openvpn-server@server.service

@@ -1,0 +1,3 @@
+# Watchtower Vault: who lee la lista de cuentas (evita denegaciones repetidas en el registro)
+/etc/passwd r,
+/etc/nsswitch.conf r,

@@ -1,0 +1,69 @@
+{
+  "fuera_de_horario": {
+    "asunto": "[{host}] {n} acceso(s) fuera de horario",
+    "cuerpo": [
+      "Accesos fuera de horario en este servidor:",
+      "",
+      "{lineas}",
+      "",
+      "Aviso informativo: no se bloqueó nada. Informe completo: sudo wv-app > Vigilancia > Accesos."
+    ]
+  },
+  "resumen_diario": {
+    "asunto": "[{host}] Resumen diario de accesos",
+    "cuerpo": [
+      "{informe}"
+    ]
+  },
+  "revision_diaria": {
+    "asunto": "[{host}] Revisión diaria: hay avisos",
+    "cuerpo": [
+      "{detalle}"
+    ]
+  },
+  "error_configuracion": {
+    "asunto": "[{host}] Error de configuración o lectura",
+    "cuerpo": [
+      "{errores}",
+      "",
+      "Se sigue usando la última configuración válida."
+    ]
+  },
+  "poco_espacio": {
+    "asunto": "[{host}] Queda poco espacio en disco para la auditoría",
+    "cuerpo": [
+      "Quedan {libre} MB libres donde auditd guarda sus registros ({carpeta}); el aviso es bajo {limite} MB.",
+      "Libera espacio: si sigue bajando, la auditoría se suspende."
+    ]
+  },
+  "cert_vence": {
+    "asunto": "[{host}] Certificado de la VPN: {estado}",
+    "cuerpo": [
+      "Certificado del servidor VPN: {estado}. Fecha de vencimiento: {vence} (días restantes: {dias}).",
+      "Si vence, nadie podrá conectarse. Para renovarlo sin cortar a nadie:",
+      "sudo wv-app > Servidor > Certificado de la VPN (o la guía de renovación)."
+    ]
+  },
+  "claves_vencen": {
+    "asunto": "[{host}] Claves por vencer",
+    "cuerpo": [
+      "Claves que vencen pronto o ya vencieron (usuario, tipo, fecha, días restantes):",
+      "",
+      "{lista}",
+      "",
+      "Avisa a la persona y entrégale una clave nueva antes de la fecha. Este aviso se repite cada semana",
+      "mientras la clave no se renueve: sudo wv-app > Personas."
+    ]
+  },
+  "prueba_correo": {
+    "asunto": "[{host}] Prueba de correo",
+    "cuerpo": [
+      "Prueba de Watchtower Vault, {fecha}."
+    ]
+  },
+  "pie": {
+    "cuerpo": [
+      "Generado: {fecha}"
+    ]
+  }
+}

@@ -1,0 +1,91 @@
+# /etc/sudoers.d/wv-admin - server admins (accounts adm-<user>); install 0440 root:root
+# Closed list (decided 2026-12-07): maintenance and review/audit only. Everything else is done from the
+# console with the initial account (the only emergency path). No shells, editors, cp/find/rm, install/remove.
+# Exact arguments, no '*': sudoers rejects any extra argument (no -o, -D, --report-file, paths...).
+# CIS 5.2.6: ask again after 5 minutes
+Defaults timestamp_timeout=5
+
+# Project tools (they run subprocesses: never NOEXEC)
+# wv-mail is NOT here: its --config lets the caller point to their own file and have the SMTP secret sent to a
+# server of their choice. wv-access (run as root) calls it by itself.
+Cmnd_Alias WV_TOOLS = /usr/local/sbin/wv-app, \
+    /usr/local/sbin/wv-vpn, \
+    /usr/local/sbin/wv-aide, \
+    /usr/local/sbin/wv-access, \
+    /usr/local/sbin/wv-setip, \
+    /usr/local/sbin/wv-internet, \
+    /usr/local/sbin/wv-cert-policy, \
+    /usr/local/sbin/wv-restaurar
+Cmnd_Alias WV_INSTALL = /usr/local/sbin/wv-install --estado, \
+    /usr/local/sbin/wv-install --confirmar, \
+    /usr/local/sbin/wv-install --cerrar-cuenta-inicial, \
+    /usr/local/sbin/wv-install --cerrar-cuenta-inicial --yes, \
+    /usr/local/sbin/wv-install --etapa 16, \
+    /usr/local/sbin/wv-install --etapa 17
+
+# Reboot and restart of the project units only
+Cmnd_Alias WV_POWER = /usr/sbin/reboot "", /usr/sbin/poweroff ""
+Cmnd_Alias WV_RESTART = /usr/bin/systemctl restart smbd, \
+    /usr/bin/systemctl restart openvpn-server@server, \
+    /usr/bin/systemctl restart webmin, \
+    /usr/bin/systemctl restart wv-access.timer, \
+    /usr/bin/systemctl restart chrony
+
+# Package updates: only these two commands (no install/remove, no -o). --force-confold avoids the dpkg
+# question about changed config files (one of its answers opens a shell). dpkg scripts run, so no NOEXEC.
+Cmnd_Alias WV_APT = /usr/bin/apt-get update, \
+    /usr/bin/apt-get -y -o Dpkg\:\:Options\:\:\=--force-confold upgrade
+
+# Firewall status: ufw calls iptables, which needs exec, so it cannot be NOEXEC (exact args, read-only)
+Cmnd_Alias WV_FW = /usr/sbin/ufw status verbose
+
+# Read-only review and audit (--no-pager: no pager to escape from; NOEXEC as a second barrier)
+Cmnd_Alias WV_READ = /usr/bin/systemctl --no-pager status smbd, \
+    /usr/bin/systemctl --no-pager status openvpn-server@server, \
+    /usr/bin/systemctl --no-pager status webmin, \
+    /usr/bin/systemctl --no-pager status wv-access.timer, \
+    /usr/bin/systemctl --no-pager status chrony, \
+    /usr/bin/systemctl --no-pager status ssh, \
+    /usr/bin/systemctl --no-pager status auditd, \
+    /usr/bin/systemctl --no-pager status unattended-upgrades, \
+    /usr/bin/systemctl is-active smbd, \
+    /usr/bin/systemctl is-active openvpn-server@server, \
+    /usr/bin/systemctl is-active webmin, \
+    /usr/bin/systemctl is-active wv-access.timer, \
+    /usr/bin/systemctl is-active chrony, \
+    /usr/bin/systemctl is-active ssh, \
+    /usr/bin/systemctl is-active auditd, \
+    /usr/bin/systemctl is-active unattended-upgrades, \
+    /usr/bin/systemctl --no-pager --failed, \
+    /usr/bin/systemctl --no-pager list-timers, \
+    /usr/bin/journalctl --no-pager -n 200, \
+    /usr/bin/journalctl --no-pager -b -p err, \
+    /usr/bin/journalctl --no-pager -n 200 -u smbd, \
+    /usr/bin/journalctl --no-pager -n 200 -u openvpn-server@server, \
+    /usr/bin/journalctl --no-pager -n 200 -u webmin, \
+    /usr/bin/journalctl --no-pager -n 200 -u wv-access.timer, \
+    /usr/bin/journalctl --no-pager -n 200 -u chrony, \
+    /usr/bin/journalctl --no-pager -n 200 -u ssh, \
+    /usr/bin/journalctl --no-pager -n 200 -u auditd, \
+    /usr/bin/journalctl --no-pager -n 200 -u unattended-upgrades, \
+    /usr/sbin/ausearch -ts today -i, \
+    /usr/sbin/ausearch -ts recent -i, \
+    /usr/sbin/aureport --summary, \
+    /usr/sbin/aureport -au --summary, \
+    /usr/sbin/auditctl -l, \
+    /usr/sbin/auditctl -s, \
+    /usr/sbin/sshd -t, \
+    /usr/sbin/sshd -T, \
+    /usr/bin/ss -tlnp, \
+    /usr/bin/ss -ulnp, \
+    /usr/bin/testparm -s, \
+    /usr/bin/smbstatus "", \
+    /usr/bin/pdbedit -L, \
+    /usr/bin/chronyc tracking, \
+    /usr/bin/chronyc sources, \
+    /usr/bin/timedatectl status, \
+    /usr/bin/findmnt "", \
+    /usr/sbin/aa-status "", \
+    /usr/sbin/visudo -c
+
+%wv-admin ALL=(root) WV_TOOLS, WV_INSTALL, WV_POWER, WV_RESTART, WV_APT, WV_FW, NOEXEC: WV_READ
