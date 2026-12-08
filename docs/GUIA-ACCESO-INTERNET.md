@@ -53,14 +53,45 @@ Los ajustes viven en `/etc/wv-vpn/internet.json` (se pueden editar a mano; despu
 - Que FreeDNS conteste *«Address ... has not changed»* es una respuesta buena: la IP ya estaba bien.
 - `sudo wv-internet estado` muestra el último intento. Para forzar uno: `sudo wv-internet actualizar`.
 
-### Si prefiere su propio script de actualización
+### Si prefiere su propio actualizador (cron)
 
-El tipo de actualizador **ninguno** (por defecto) no llama a nada: úselo si ya tiene su propio script (por ejemplo el de otro proveedor de DNS). Dónde ponerlo:
+El tipo de actualizador **ninguno** (por defecto) no llama a nada: úselo si ya tiene su propio mecanismo, por ejemplo el de otro proveedor de DNS, o si prefiere **cron** al temporizador de systemd. Use uno u otro, nunca los dos a la vez.
 
-- una tarea **cron** en `/etc/cron.d/` (un archivo con la hora y el comando), o
-- un **servicio y un temporizador** de systemd en `/etc/systemd/system/`.
+La idea es la misma en cualquier proveedor: cada pocos minutos el servidor abre una URL que el proveedor entrega y que le dice «mi IP pública actual es esta». Esa URL lleva una clave, así que se guarda en un archivo que solo lee `root`, no dentro del comando de cron, donde la vería cualquiera con `ps`. Pasos generales:
 
-Lo que se ponga ahí, la revisión de integridad (AIDE) y la auditoría lo detectan como cualquier otro cambio del sistema: aparecerá como diferencia pendiente en `sudo wv-vpn check`. Es lo esperado. Una persona administradora la revisa y la acepta (`sudo wv-aide review`, luego `sudo wv-aide accept`; ver `GUIA-AIDE.md`). El script debe correr como `root` solo si lo necesita, y no debe guardar la clave en un lugar legible por otros usuarios.
+1. **Instalar cron**, si no está (Ubuntu Server no siempre lo trae): `sudo apt install cron`.
+2. **Guardar la URL** en un archivo de configuración de curl, solo legible por `root`:
+
+   ```
+   sudo install -m 600 /dev/null /etc/wv-vpn/ddns.curl
+   sudo nano /etc/wv-vpn/ddns.curl
+   ```
+
+   Dentro, una sola línea con la URL que entregó el proveedor:
+
+   ```
+   url = "https://URL-DE-ACTUALIZACION-DEL-PROVEEDOR/"
+   ```
+
+3. **Crear la tarea** en `/etc/cron.d/wv-ddns` (el nombre solo puede llevar letras, números y guiones; con un punto cron lo ignora en silencio). Una sola línea:
+
+   ```
+   */5 * * * * root curl -fsS --proto '=https' --max-time 30 -K /etc/wv-vpn/ddns.curl -o /dev/null 2>> /var/log/wv-ddns.log
+   ```
+
+   Se lee así: cada 5 minutos, como `root`, llama a la URL solo por HTTPS, espera como máximo 30 segundos, descarta la respuesta y guarda los errores en `/var/log/wv-ddns.log`. Cinco minutos es un buen equilibrio: la IP de una casa u oficina cambia pocas veces y la mayoría de los proveedores gratuitos aceptan ese ritmo.
+4. **Ajustar permisos del archivo de tarea:** `sudo chmod 644 /etc/cron.d/wv-ddns` (cron lo rechaza si lo puede escribir otra persona).
+5. **Comprobar:** pasados 5 minutos, `sudo grep wv-ddns /var/log/syslog` o `sudo journalctl -u cron -n 20` muestra que se ejecutó, y el panel del proveedor debe mostrar la hora de la última actualización. Para probarlo al instante, ejecute la línea `curl ...` a mano con `sudo`.
+6. **Dejar el servidor apuntando al nombre de dominio:** `sudo wv-internet activar mi-empresa.ejemplo.com` (sin URL, porque el aviso lo hace cron).
+
+Detalles que conviene saber:
+
+- Es la **IP pública del router** la que cambia, no la del servidor. El aviso funciona aunque el servidor tenga IP fija en la red local, y el reenvío del puerto en el router sigue apuntando al mismo lugar.
+- Si el servidor está apagado o sin internet, el dominio queda con la última IP conocida; al volver, el siguiente aviso lo corrige.
+- Una tarea en `crontab -e` de `root` también sirve, pero `/etc/cron.d/` queda más visible y es más fácil de revisar y de respaldar.
+- La clave de la URL **no debe subirse a ningún repositorio**, ni guardarse en un script suelto (por ejemplo un `.bat` o `.sh` con la URL a la vista). Si se filtró, entre al panel del proveedor y genere una nueva.
+
+Lo que se ponga en `/etc/cron.d/` o en `/etc/wv-vpn/`, la revisión de integridad (AIDE) y la auditoría lo detectan como cualquier otro cambio del sistema: aparecerá como diferencia pendiente en `sudo wv-vpn check`. Es lo esperado. Una persona administradora la revisa y la acepta (`sudo wv-aide review`, luego `sudo wv-aide accept`; ver `GUIA-AIDE.md`).
 
 ## Probar
 

@@ -27,7 +27,7 @@ Ponga una nota que diga para qué es: «antes de cambiar la IP», «antes de ren
 
 Los ajustes dicen `"dir": "auto"`. Entonces:
 
-- Si `/srv/samba` es un **disco aparte** (un montaje), los puntos van a `/srv/samba/.wv-restaurar`. Es lo mejor: si el disco del sistema falla, los puntos sobreviven y sirven para volver a configurar un servidor reinstalado.
+- Si `/srv/samba` es un **disco aparte** (un montaje propio: disco, partición o volumen; una carpeta enlazada con `mount --bind` no cuenta), los puntos van a `/srv/samba/.wv-restaurar`. Es lo mejor: si el disco del sistema falla, los puntos sobreviven y sirven para volver a configurar un servidor reinstalado.
 - Si no, van a `/var/backups/wv-restaurar`, en el **mismo disco del sistema**. Funcionan, pero si ese disco falla se pierden con él. La herramienta lo avisa al crear un punto.
 
 En los dos casos la carpeta es solo de root (permisos 700). Los puntos incluyen las claves de OpenVPN y de SSH del servidor, así que **no los copie a lugares sin protección**.
@@ -56,6 +56,7 @@ Se conservan los **20 puntos más nuevos**; al crear uno más, se borra el más 
 
 1. `sudo wv-restaurar listar` y elija el punto por su fecha y su nota.
 2. `sudo wv-restaurar restaurar ID`. Muestra cuántos archivos repone y pide escribir `si`. Desde la app, pide confirmación escrita.
+   Si dice «hay otra herramienta wv en ejecución», otra tarea del servidor (por ejemplo la revisión de accesos, que corre cada 5 minutos) tiene el turno: espere unos segundos y repita.
 3. La herramienta guarda un punto «previo» y repone los archivos. Después verifica y recarga solo los servicios cuyos archivos tocó (SSH, Samba, OpenVPN, Webmin, cortafuegos, auditoría). Si una verificación falla, lo dice y le da el comando exacto para volver.
 4. Si repuso archivos de red, arranque o seguridad (`/etc/netplan`, `/etc/fstab`, AppArmor, PAM, módulos), **reinicie el servidor** para que apliquen: `sudo reboot`.
 5. Termine con la revisión de siempre:
@@ -65,7 +66,7 @@ Se conservan los **20 puntos más nuevos**; al crear uno más, se borra el más 
    sudo wv-vpn check       # debe decir: check: 0 problem(s)
    ```
 
-**Si restauró el punto equivocado:** `sudo wv-restaurar listar` y restaure el punto «previo» que quedó justo antes (está marcado como `previo` y su nota dice «antes de restaurar ...»).
+**Si restauró el punto equivocado:** `sudo wv-restaurar listar` y restaure el punto «previo» que quedó justo antes (está marcado como `previo` y su nota dice «antes de restaurar ...»). El «previo» guarda el estado de *antes* de restaurar, sea cual sea: si ese estado ya estaba dañado, restaurarlo lo devuelve tal cual.
 
 **Cuidado con la red.** Si el punto es de antes de cambiar la IP y la restaura por SSH, la conexión se cortará. Hágalo desde la consola del servidor, o con la VPN y una segunda vía de entrada.
 

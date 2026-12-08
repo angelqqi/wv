@@ -2,7 +2,7 @@
 
 Definiciones breves de los términos, protocolos, programas y conceptos usados en el proyecto, para el informe final.
 
-**Cómo mantenerlo:** agrega cada término nuevo en su categoría, en orden alfabético, con el formato `**Término** — definición. *(Dónde se usa en el proyecto.)*`. Fecha de la última actualización: 2026-12-04.
+**Cómo mantenerlo:** agrega cada término nuevo en su categoría, en orden alfabético, con el formato `**Término** — definición. *(Dónde se usa en el proyecto.)*`. Fecha de la última actualización: 2026-12-08.
 
 ## Índice
 
@@ -37,8 +37,8 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 
 - **Ubuntu Server 26.04.1 LTS** — sistema operativo del servidor. LTS significa soporte de largo plazo.
 - **VM (máquina virtual)** — computador simulado por software. *(El servidor corre en una VM.)*
-- **VMware Workstation** — programa de virtualización del host. *(Aloja la VM `aiep`.)*
-- **Snapshot** — foto del estado de la VM para poder volver atrás. *(Uno por grupo, con la VM apagada.)*
+- **VMware Workstation** — programa de virtualización del host.
+- **Snapshot** — foto del estado de la VM para poder volver atrás. *(Se tomó uno por bloque de trabajo, con la VM apagada.)*
 - **Host** — computador físico que ejecuta la VM. *(Debian en este proyecto.)*
 - **Netplan** — herramienta de Ubuntu que configura la red con archivos YAML. *(IP fija.)*
 - **IP fija (estática)** — dirección que no cambia. *(192.168.1.15.)*
@@ -83,7 +83,7 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **ed25519** — tipo de llave moderno y compacto. *(Llave del administrador.)*
 - **sshd / `sshd_config`** — servidor SSH y su configuración. *(`10-hardening.conf`.)*
 - **Banner** — mensaje legal previo al login. *(`banner-aviso`.)*
-- **AllowUsers** — lista de usuarios que pueden entrar por SSH. *(Solo `vault`.)*
+- **AllowGroups** — grupos que pueden entrar por SSH. *(Solo `wv-admin`: las cuentas `adm-`.)*
 - **PermitRootLogin** — define si root puede entrar por SSH. *(no.)*
 - **MaxAuthTries / MaxSessions / MaxStartups** — límites de intentos, sesiones y conexiones sin autenticar.
 - **LoginGraceTime** — tiempo máximo para autenticarse. *(30 s.)*
@@ -106,7 +106,7 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **NTLMv2** — método de autenticación de Windows. *(NTLMv1 y LM descartados.)*
 - **NetBIOS / nmbd** — protocolo heredado de nombres y descubrimiento. *(Deshabilitado; se accede por `\\IP\recurso`.)*
 - **NBT-NS spoofing** — ataque que suplanta respuestas de nombres NetBIOS.
-- **Recurso compartido (share)** — carpeta publicada. *(ti, jefatura, rrhh, finanzas.)*
+- **Recurso compartido (share)** — carpeta publicada. *(Una por área: `sistemas`, `direccion` y las que cree la empresa.)*
 - **Standalone server** — Samba sin dominio. *(`server role`.)*
 - **tdbsam** — base local de usuarios Samba.
 - **`smbpasswd`** — define la clave Samba de un usuario.
@@ -116,10 +116,12 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **Usuario invitado (guest)** — acceso sin cuenta. *(Deshabilitado.)*
 - **Permisos Unix (modo 2770)** — propietario y grupo con todo, otros sin nada, más setgid.
 - **setgid** — los archivos nuevos heredan el grupo de la carpeta.
-- **ACL (lista de control de acceso)** — permisos finos por usuario o grupo. *(Jefatura con lectura en rrhh y finanzas.)*
+- **ACL (lista de control de acceso)** — permisos finos por usuario o grupo. *(Dirección con lectura en las áreas que lo permiten.)*
 - **ACL por defecto** — las ACL que heredan los archivos nuevos.
 - **`setfacl` / `getfacl`** — comandos para definir y ver ACL.
 - **nologin** — shell que impide el login interactivo. *(Usuarios de Samba y VPN.)*
+- **Área** — grupo de personas con su carpeta en `/srv/samba/<área>`. *(Una persona pertenece a una sola; la empresa crea las que necesita.)*
+- **Disco de datos** — disco aparte montado en `/srv/samba`, para que los archivos de las áreas no llenen el del sistema. *(`GUIA-ESPACIO.md`.)*
 
 ## 6. VPN
 
@@ -130,7 +132,7 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **OpenVPN** — software VPN de código abierto, 1194/udp.
 - **TLS 1.3** — protocolo de cifrado de transporte más reciente.
 - **AES-256-GCM** — cifrado simétrico fuerte con integridad.
-- **tls-crypt** — cifra y autentica el handshake con una llave compartida. *(`ta.key`.)*
+- **tls-crypt-v2** — cifra y autentica el handshake con una llave propia de cada persona, que se puede revocar sin afectar a las demás. *(Un archivo por perfil `.ovpn`.)*
 - **Handshake** — negociación inicial de una conexión segura.
 - **Certificado autofirmado** — certificado sin CA. *(Se fija su huella en el cliente.)*
 - **Huella (fingerprint)** — resumen único de un certificado. *(`peer-fingerprint`.)*
@@ -144,10 +146,11 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **ccd-exclusive** — solo conecta quien tiene archivo en `ccd`.
 - **Perfil `.ovpn`** — archivo de configuración del cliente VPN.
 - **`AUTH_FAILED`** — respuesta del servidor ante credenciales inválidas.
-- **Pool de IP** — rango de direcciones reservado por rol. *(`roles.conf`.)*
-- **Rol VPN (ti / jef / usr)** — define puertos alcanzables y rango de IP.
-- **`wv-vpn`** — herramienta propia para administrar usuarios VPN. *(`scripts/wv-vpn.py`.)*
-- **Anti-lockout (`--force`)** — protección contra el autobloqueo del administrador.
+- **Bloque de direcciones** — rango de IP reservado por rol; define a qué puertos llega. *(`roles.json`.)*
+- **Rol VPN (`sistemas`, `direccion`, acceso remoto de un área)** — cada uno tiene su bloque de direcciones y sus reglas de firewall.
+- **`wv-vpn`** — herramienta propia para administrar personas, áreas, claves, perfiles y cuentas `adm-`, y revisar el servidor (`check`). *(`scripts/wv-vpn.py`.)*
+- **Protección contra el autobloqueo** — la herramienta se niega a dejar al servidor sin administradores y pide una segunda confirmación.
+- **Acceso remoto** — permiso, persona por persona, para usar la VPN fuera de la oficina; solo llega a las carpetas compartidas. *(Bloque común `remotos`.)*
 
 ## 7. Autenticación y contraseñas
 
@@ -173,6 +176,9 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **Entropía** — medida de la imprevisibilidad de una clave. *(~61 bits en las claves generadas.)*
 - **Frase de paso (passphrase)** — clave hecha de palabras. *(4 palabras + 3 dígitos + mayúsculas.)*
 - **DoS de cuenta** — bloquear a un usuario adrede provocando fallos. *(Riesgo aceptado del bloqueo.)*
+- **Cuenta `adm-`** — cuenta de administración individual, separada de la cuenta diaria. *(Llave SSH y usuario de Webmin propios.)*
+- **Cuenta inicial** — la creada al instalar Ubuntu; se cierra al terminar la instalación y queda solo por la consola. *(`wv-install --cerrar-cuenta-inicial`.)*
+- **sudo de lista cerrada** — un administrador solo puede ejecutar las órdenes de una lista, con sus argumentos exactos; no hay shell de `root`. *(`configs/sudoers-wv-admin`.)*
 
 ## 8. Defensa y monitoreo
 
@@ -182,31 +188,33 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **`ignoreip`** — IP que nunca se banean. *(Puesto del administrador.)*
 - **Filtro / failregex** — patrón que detecta los fallos en el registro.
 - **Ban de IP vs bloqueo de cuenta** — Fail2ban bloquea la IP; faillock bloquea el usuario.
-- **auditd** — sistema de auditoría del kernel. *(Pendiente.)*
+- **auditd** — sistema de auditoría del kernel. *(Reglas de CIS 6.2.3 más la configuración propia.)*
 - **AppArmor** — control de acceso obligatorio de Linux: limita lo que puede hacer cada programa, además de los permisos normales de usuario. *(Confina Samba.)*
 - **Confinamiento** — mantener un programa dentro de lo que su perfil permite, aunque corra como administrador.
 - **Perfil (AppArmor)** — lista de archivos, carpetas y capacidades que un programa puede usar. *(`/etc/apparmor.d/usr.sbin.smbd`.)*
 - **Modo aviso (`complain`)** — AppArmor no bloquea; solo anota lo que el perfil no permite. Sirve para probar un perfil.
 - **Modo estricto (`enforce`)** — AppArmor bloquea y anota todo lo que el perfil no permite. El «modo estricto de Samba» es el perfil de AppArmor de Samba en este modo; no es una opción de `smb.conf`. *(Samba funciona así.)*
-- **AIDE** — detecta cambios en archivos del sistema. *(Pendiente.)*
-- **sysctl** — parámetros del kernel. *(Pendiente.)*
+- **AIDE** — detecta cambios en archivos del sistema comparando con una base aceptada. *(`wv-aide`; la base se actualiza solo tras revisar el informe.)*
+- **sysctl** — parámetros del kernel. *(Sin reenvío, filtro de ruta, punteros ocultos, JIT de BPF endurecido.)*
 - **Rotación de logs (logrotate)** — archiva y comprime registros viejos. *(`/var/log/wv-vpn.log`.)*
+- **Fuera de horario** — ingreso que no cae de lunes a viernes entre 08:00 y 19:00 ni en un feriado de la lista. *(`wv-access`.)*
+- **Punto de restauración** — copia de la configuración del servidor (no de las personas) que se puede reponer. *(`wv-restaurar`; `GUIA-RESTAURAR.md`.)*
 
 ## 9. Herramientas y programas
 
 - **Webmin** — panel web de administración. *(Solo en `10.8.0.1:10000`.)*
-- **Custom Commands (Webmin)** — botones que ejecutan comandos definidos. *(Los 12 de `wv-vpn`.)*
+- **Módulos de Webmin** — secciones del panel. *(Cada administrador ve seis, definidos en una lista versionada.)*
 - **Inyección de comandos** — meter órdenes en un campo para ejecutarlas. *(Se evita con menús validados.)*
 - **ACL de Webmin** — define qué módulos ve cada usuario.
-- **`wv-run.sh`** — wrapper propio que ejecuta por SSH y registra en `COMMANDS.log`.
 - **`COMMANDS.log` / `LOG.md`** — bitácora de comandos y de decisiones.
 - **qrencode** — genera códigos QR. *(QR del OTP.)*
 - **OpenSSL** — herramienta de criptografía y certificados.
 - **Python 3** — lenguaje de `wv-vpn`.
 - **Git** — control de versiones. *(Repositorio del proyecto.)*
-- **Ansible** — automatización de configuración. *(Pendiente.)*
-- **Cloudflare Tunnel** — túnel de acceso saliente sin abrir puertos. *(Pendiente.)*
-- **Telegram / correo (alertas)** — avisos de eventos. *(Pendiente; la salida está denegada.)*
+- **Instalador por etapas** — `install/install.sh`: lleva un Ubuntu nuevo al servidor completo en 18 etapas repetibles.
+- **Cloudflare Tunnel** — túnel de acceso saliente sin abrir puertos. *(Descartado: se usa UDP 1194 opcional.)*
+- **Correo de avisos (`wv-mail`)** — envío cifrado por un proveedor externo; el servidor no recibe correo. *(Solo ingresos fuera de horario y resultados de `check`; salida 587.)*
+- **`wv-app`** — app de terminal para administrar el servidor sin comandos. *(`sudo wv-app`; Textual.)*
 
 ## 10. Criptografía
 
@@ -218,13 +226,13 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 
 ## 11. Conceptos de gestión del proyecto
 
-- **Grupo (G1–G6)** — bloque de trabajo con su snapshot.
-- **Decisión D1–D14** — decisión de diseño registrada en `LOG.md`.
+- **Bloque de trabajo** — tema con su plan, aplicación, prueba y registro. *(Samba, OpenVPN, AppArmor, AIDE...)*
+- **Decisión D1…** — decisión de diseño registrada en `LOG.md` con sus alternativas y su motivo.
 - **Línea base** — medición inicial para comparar. *(Lynis 62.)*
 - **Diseñado según CIS** — configurado para cumplir, aún sin auditoría formal.
-- **Excepción de laboratorio** — desviación aceptada del entorno de taller. *(Clave `1111`.)*
-- **Replicabilidad** — poder rehacer el proyecto con una guía. *(`GUIA-REPLICACION-Watchtower-Vault.md`.)*
+- **Excepción de laboratorio** — desviación aceptada del entorno de taller. *(Claves simples solo en la VM de pruebas.)*
+- **Replicabilidad** — poder rehacer el servidor desde cero. *(El instalador y `GUIA-INSTALACION.md`.)*
 
 ## 12. Pendientes del proyecto
 
-Términos que aparecerán cuando se completen: auditd, AIDE, sysctl, Cloudflare Tunnel, Ansible y la auditoría final con Lynis y CIS-CAT.
+Quedan la auditoría final con Lynis y CIS-CAT y el informe final.
