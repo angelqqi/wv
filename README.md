@@ -38,7 +38,3 @@ El instalador pregunta lo necesario, avanza por etapas (con reinicios y confirma
 Software libre bajo la **GNU General Public License v3.0 o posterior** (GPL-3.0-or-later): puede usarlo, estudiarlo, modificarlo y compartirlo; quien distribuya una versión modificada debe hacerlo con esta misma licencia y entregar su código. El texto completo está en [LICENSE](LICENSE). Copyright (C) 2026 Proyecto Watchtower Vault.
 
 Este proyecto se basa en el CIS Benchmark para Ubuntu Linux, que es propiedad de CIS y no se incluye aquí: descárguelo desde [cisecurity.org](https://www.cisecurity.org/cis-benchmarks). Samba, OpenVPN, AIDE, Fail2ban, Webmin y las demás herramientas que el instalador configura son software de terceros, con sus propias licencias.
-
-## Aviso
-
-Probado en una máquina virtual de laboratorio. Antes de usarlo en producción, léase la guía y pruebe en un entorno aparte: el instalador cambia la red, el cortafuegos y el acceso SSH del servidor.
