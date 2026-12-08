@@ -54,7 +54,10 @@ def llamar(herramienta, *args, stdin='', lectura=False, json_=True):
     el sobre se arma con su texto y el error es la línea `ERROR: ...`."""
     cmd = [os.path.join(BIN_DIR, herramienta), *args, *(['--json'] if json_ else [])]
     opciones = {'input': stdin, 'capture_output': True, 'text': True, 'errors': 'replace', 'env': ENV}
-    r = subprocess.run(cmd, **opciones) if lectura else ejecutar_hasta_el_final(cmd, opciones)
+    try:
+        r = subprocess.run(cmd, **opciones) if lectura else ejecutar_hasta_el_final(cmd, opciones)
+    except FileNotFoundError:
+        raise Fallo(f'{herramienta} no está instalada en este servidor')
     if not json_:
         if r.returncode:
             raise Fallo(r.stderr.replace('ERROR: ', '').strip() or f'{herramienta} terminó con código {r.returncode}')
@@ -141,6 +144,8 @@ def plazos():
 
 def aide():
     """Qué vigila AIDE (wv-aide show-config): base, revision_diaria, comparar_en_check, grupos[{nombre, titulo, activo, rutas}], excluidos."""
+    if not os.path.exists(os.path.join(BIN_DIR, 'wv-aide')):
+        return {}        # la integridad se instala en la etapa 16: antes no hay nada que mostrar, y no es un error
     return llamar('wv-aide', 'show-config', lectura=True)['datos']
 
 
