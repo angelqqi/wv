@@ -4,7 +4,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.widgets import Static
+from textual.widgets import Input, Static
 
 from ventanas import boton
 
@@ -34,8 +34,15 @@ class Entrega(ModalScreen):
             if self.qr:
                 yield Static(qr_texto(self.qr), id='qr')
             with Vertical(id='entrega-datos'):
-                for linea in self.datos:
-                    yield Static(linea, markup=False, classes='dato')
+                for i, linea in enumerate(self.datos):
+                    etiqueta, sep, valor = linea.partition(': ')
+                    if not sep:
+                        yield Static(linea, markup=False, classes='dato')
+                        continue
+                    # Cada clave va en una caja de texto: se enfoca con todo seleccionado, Ctrl+C la copia, y «Copiar» la envía al
+                    # portapapeles de la terminal (OSC 52). Sin trucos: no hace falta seleccionar con el ratón.
+                    yield Horizontal(Static(etiqueta + ':', markup=False, classes='dato etiqueta'), boton('Copiar', f'copiar-{i}'), classes='fila-clave')
+                    yield Input(valor, id=f'clave-{i}', compact=True, select_on_focus=True, classes='clave')
                 if self.qr:
                     yield Static('\n1. Abrir la app de códigos\n2. Escanear el cuadro' +
                                  ('\n3. Anotar la clave' if self.datos else ''), classes='nota')
@@ -49,4 +56,21 @@ class Entrega(ModalScreen):
 
     def on_button_pressed(self, e):
         e.stop()
+        if e.button.name.startswith('copiar-'):
+            entrada = self.query_one('#clave-' + e.button.name[7:], Input)
+            entrada.focus()
+            self.app.copy_to_clipboard(entrada.value)
+            self.app.notify('Copiada. Si no la puede pegar, use Ctrl+C en la caja o «Mostrar en consola».')
+            return
         self.dismiss(e.button.name)
+
+    def on_input_changed(self, e):
+        e.stop()
+        orig = getattr(self, 'original', {}).get(e.input.id)
+        if orig is not None and e.value != orig:
+            e.input.value = orig  # la caja es solo para copiar: no se edita
+
+    def on_mount(self):
+        self.original = {f'clave-{i}': l.partition(': ')[2] for i, l in enumerate(self.datos) if ': ' in l}
+        if self.original:
+            self.query_one('#' + next(iter(self.original)), Input).focus()

@@ -101,7 +101,7 @@ Lo que se ponga en `/etc/cron.d/` o en `/etc/wv-vpn/`, la revisión de integrida
 
 ## Qué cuidar
 
-- Con el puerto abierto a internet, **Fail2ban** vigila los intentos fallidos de la VPN (la cárcel `wv-openvpn`): tras 4 intentos fallidos de usuario, clave o código, bloquea esa IP **en todos los puertos durante 1 hora**. El servidor ve la IP pública real de quien se conecta. Cada persona, además, necesita su perfil, su clave y su código de 6 dígitos. Para ver o levantar un bloqueo: `sudo fail2ban-client status wv-openvpn` y `sudo fail2ban-client set wv-openvpn unbanip IP`.
+- Con el puerto abierto a internet, **Fail2ban** vigila los intentos fallidos de la VPN (la cárcel `wv-openvpn`): tras 4 intentos fallidos de usuario, clave o código, bloquea esa IP **en todos los puertos durante 1 hora**. El servidor ve la IP pública real de quien se conecta. Cada persona, además, necesita su perfil, su clave y su código de 6 dígitos. Para ver o levantar un bloqueo: **Servidor → Bloqueos** en la app, o `sudo wv-vpn bloqueos` y `sudo wv-vpn desbloquear IP` (ver `GUIA-APP.md`).
 - Quien se conecta **desde dentro de la oficina usando el nombre de dominio** llega al servidor con la IP pública de la oficina, no con la suya. Si varias personas se equivocan 4 veces seguidas en ese camino, esa IP queda bloqueada 1 hora y esas conexiones no entran hasta que pase el tiempo o se levante con `unbanip`. Las personas que están fuera no se afectan.
 - **Entregue los perfiles solo a quien tenga acceso remoto.** El resto trabaja desde la oficina.
 - Si apaga el acceso (`desactivar`), los perfiles vuelven a la IP local y desde afuera ya no se conecta nadie.

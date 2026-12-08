@@ -29,7 +29,8 @@ SECCIONES = [('inicio', 'Inicio'), ('personas', 'Usuarios'), ('areas', 'Áreas y
 # vista -> sección del menú que queda marcada
 VISTAS = {**{k: k for k, _ in SECCIONES}, 'ficha': 'personas', 's-internet': 'servidor', 's-correo': 'servidor',
           's-horario': 'servidor', 's-certificado': 'servidor', 's-red': 'servidor', 's-plazos': 'servidor', 's-aide': 'servidor',
-          's-restaurar': 'servidor', 's-instalacion': 'servidor'}
+          's-restaurar': 'servidor', 's-instalacion': 'servidor', 's-bloqueos': 'servidor'}
+JAULAS = {'wv-openvpn': 'la VPN', 'sshd': 'SSH', 'webmin-auth': 'el panel web'}
 ORIGEN = {'ssh': 'SSH', 'console': 'Consola', 'webmin': 'Webmin', 'vpn': 'VPN', 'samba': 'Carpetas'}
 DIAS = {'lun': 'lunes', 'mar': 'martes', 'mie': 'miércoles', 'jue': 'jueves', 'vie': 'viernes', 'sab': 'sábado', 'dom': 'domingo'}
 QUE_ES = ('Una «foto» de los archivos importantes del servidor (configuración, programas, reglas). Cada día se compara con la foto '
@@ -42,7 +43,8 @@ AYUDA = ('Teclas\n'
          '  /            buscar un usuario por nombre o área\n'
          '  n            nuevo usuario\n'
          '  Esc          volver (desde una ficha o una ventana)\n'
-         '  q            salir\n\n'
+         '  q            salir\n'
+         '  Ratón        clic en botones y filas; las claves traen botón Copiar; otro texto, con Mayús\n\n'
          'Cómo trabaja la app\n'
          '  • Cada cambio pide confirmación; lo delicado exige escribir una palabra (el nombre, CAMBIAR, CERRAR...).\n'
          '  • Lo que valida y registra es el servidor, no la app: si algo no corresponde, la herramienta dice por qué.\n'
@@ -85,7 +87,7 @@ class Watchtower(App):
         self.cambios = []
         self.usuario = ''
         self.internet, self.accesos, self.feriados, self.certificado, self.red, self.plazos, self.aide = {}, {}, {}, {}, {}, {}, {}
-        self.instalacion, self.restaurar = {}, {}
+        self.instalacion, self.restaurar, self.bloqueos = {}, {}, {}
         self.ocupado = False
         self.ultimo_uso = time.monotonic()
 
@@ -136,7 +138,7 @@ class Watchtower(App):
         yield Static('Servidor', classes='titulo-pagina')
         yield Static('Elija un ajuste para verlo o cambiarlo.', classes='nota despues')
         for k, nombre in (('internet', 'Acceso desde internet'), ('correo', 'Correo de avisos'), ('horario', 'Horario y feriados'),
-                           ('certificado', 'Certificado de la VPN'), ('red', 'Red del servidor'), ('plazos', 'Plazos de vencimiento'), ('aide', 'Integridad de archivos'),
+                           ('certificado', 'Certificado de la VPN'), ('red', 'Red del servidor'), ('plazos', 'Plazos de vencimiento'), ('bloqueos', 'Bloqueos'), ('aide', 'Integridad de archivos'),
                           ('restaurar', 'Puntos de restauración'), ('instalacion', 'Instalación')):
             yield Horizontal(Static(nombre, classes='col-nombre'), Static(id=f'r-{k}', classes='col-valor'),
                              boton('Abrir ›', f'ir-s-{k}'), classes='ajuste')
@@ -190,6 +192,16 @@ class Watchtower(App):
                      'Lo mismo para el certificado de la VPN. Los cambios valen desde ya para las cuentas existentes.', classes='nota despues')
         yield Static(id='plazos', classes='despues')
         yield fila('', ('Cambiar plazos', 'plazos-cambiar', 'primary'))
+
+    def v_s_bloqueos(self):
+        yield fila('', ('‹ Servidor', 'ir-servidor'))
+        yield Static('Bloqueos', classes='titulo-pagina')
+        yield Static('Después de varios intentos fallidos el servidor bloquea la dirección IP de quien lo intentó (1 hora) o la cuenta de '
+                     'administración (15 minutos). Es una protección: levante un bloqueo solo si sabe que fue un error de una persona '
+                     'conocida. Los bloqueos se levantan solos al cumplirse el plazo.', classes='nota despues')
+        yield Static(id='bloqueos', classes='despues')
+        yield DataTable(id='tabla-bloqueos', zebra_stripes=True)
+        yield fila('', ('Desbloquear', 'bloqueos-desbloquear', 'primary'), ('Actualizar', 'bloqueos-actualizar'))
 
     def v_s_aide(self):
         yield fila('', ('‹ Servidor', 'ir-servidor'))
@@ -265,6 +277,9 @@ class Watchtower(App):
         t = self.query_one('#tabla-etapas', DataTable)
         t.cursor_type = 'row'
         t.add_columns('Etapa', 'Qué hace', 'Estado')
+        t = self.query_one('#tabla-bloqueos', DataTable)
+        t.cursor_type = 'row'
+        t.add_columns('Qué', 'Quién', 'Detalle')
         t = self.query_one('#tabla-puntos', DataTable)
         t.cursor_type = 'row'
         t.add_columns('Fecha', 'Tipo', 'Archivos', 'Tamaño', 'Quién', 'Nota')
@@ -319,6 +334,7 @@ class Watchtower(App):
         self.aide = await self.pedir(d.aide) or self.aide
         self.instalacion = await self.pedir(d.instalacion) or self.instalacion
         self.restaurar = await self.pedir(d.puntos) or self.restaurar
+        self.bloqueos = await self.pedir(d.bloqueos) or self.bloqueos
         self.eventos = await self.pedir(d.informe_accesos, *self.informe) or []
         self.pintar()
 
@@ -350,6 +366,9 @@ class Watchtower(App):
             lineas.append(('aviso', f'[b]Cuenta de instalación «{escape(cuenta)}»[/]: sigue entrando por SSH y por el panel web. '
                            'Compruebe que su cuenta de administrador entra y ciérrela.'))
         self.query_one('#i-cuenta').display = bool(cuenta)
+        nb = len(self.bloqueos.get('ips', [])) + len(self.bloqueos.get('cuentas', []))
+        if nb:
+            lineas.append(('aviso', f'[b]Bloqueos activos[/] ({nb}): direcciones o cuentas bloqueadas por intentos fallidos (Servidor > Bloqueos)'))
         if self.red.get('pending'):
             lineas.append(('peligro', '[b]Red del servidor[/]: cambio sin confirmar, se deshace solo (Servidor > Red del servidor)'))
         caja = self.query_one('#pendientes')
@@ -453,6 +472,7 @@ class Watchtower(App):
         self.pintar_plazos()
         self.pintar_aide()
         self.pintar_restaurar()
+        self.pintar_bloqueos()
         self.pintar_instalacion()
         t = self.query_one('#tabla-feriados', DataTable)
         t.clear()
@@ -487,6 +507,23 @@ class Watchtower(App):
             return None
         nombre = t.coordinate_to_cell_key((t.cursor_row, 0)).row_key.value
         return next(g for g in self.aide['grupos'] if g['nombre'] == nombre)
+
+    def pintar_bloqueos(self):
+        b = self.bloqueos
+        filas = [(f'ip|{x["ip"]}', 'Dirección IP', x['ip'], f'Bloqueada por intentos fallidos en {JAULAS.get(x["jaula"], x["jaula"])} (dura 1 hora)')
+                 for x in b.get('ips', [])]
+        filas += [(f'cuenta|{x["cuenta"]}', 'Cuenta de administración', x['cuenta'], f'Bloqueada por claves erróneas; se libera sola en {x["minutos"]} min')
+                  for x in b.get('cuentas', [])]
+        self.query_one('#r-bloqueos', Static).update(f'{len(filas)} activo(s)' if filas else 'Ninguno')
+        self.query_one('#bloqueos', Static).update('' if filas else 'No hay direcciones ni cuentas bloqueadas.')
+        t = self.query_one('#tabla-bloqueos', DataTable)
+        pos = t.cursor_row
+        t.clear()
+        for clave, que, quien, detalle in filas:
+            t.add_row(que, escape(quien), detalle, key=clave)
+        t.display = bool(filas)
+        if t.row_count:
+            t.move_cursor(row=min(pos, t.row_count - 1))
 
     def pintar_restaurar(self):
         r = self.restaurar
@@ -694,7 +731,7 @@ class Watchtower(App):
             return await self.alta()
         if accion.startswith(('pestana-', 'informe-')) or accion in ('revisar', 'comparar', 'que-es'):
             return await self.vigilancia(accion)
-        if accion.startswith(('internet-', 'correo', 'feriado-', 'cert-', 'red-', 'plazos-', 'aide-', 'restaurar-', 'instalacion-')) or accion == 'horario':
+        if accion.startswith(('internet-', 'correo', 'feriado-', 'cert-', 'red-', 'plazos-', 'aide-', 'restaurar-', 'instalacion-', 'bloqueos-')) or accion == 'horario':
             return await self.servidor(accion)
         if accion in ('clave-vpn', 'clave-samba', 'otp'):
             orden, texto = {'clave-vpn': ('passwd', 'Se crea una clave VPN nueva. La anterior deja de servir.'),
@@ -1116,6 +1153,17 @@ class Watchtower(App):
             await self.aide_accion(accion)
         elif accion.startswith('restaurar-'):
             await self.restaurar_accion(accion)
+        elif accion == 'bloqueos-actualizar':
+            await self.refrescar()
+        elif accion == 'bloqueos-desbloquear':
+            t = self.query_one('#tabla-bloqueos', DataTable)
+            if not t.row_count:
+                return self.notify('No hay bloqueos.', severity='warning')
+            tipo, _, objetivo = t.coordinate_to_cell_key((t.cursor_row, 0)).row_key.value.partition('|')
+            texto = ('Quien use esa dirección podrá volver a intentar entrar. Si el bloqueo era un ataque, volverá a producirse al fallar de nuevo.'
+                     if tipo == 'ip' else 'La cuenta podrá entrar de inmediato con su clave actual. Si la persona la olvidó, cree una clave nueva en su ficha.')
+            if await self.push_screen_wait(Confirmar('Levantar el bloqueo', f'{objetivo}\n\n{texto}', aceptar='Desbloquear')):
+                await self.aplicar('wv-vpn', 'desbloquear', objetivo, aviso='Bloqueo levantado.')
         elif accion == 'plazos-cambiar':
             await self.plazos_cambiar()
         elif accion == 'instalacion-cerrar':
@@ -1186,7 +1234,9 @@ def main():
     if tam.columns < 80 or tam.lines < 24:
         sys.exit(f'ERROR: la terminal debe ser de 80x24 o más (ahora {tam.columns}x{tam.lines})')
     try:
-        Watchtower().run(mouse=False)
+        # El ratón va activo (clic en botones y filas). Para seleccionar y copiar texto con el ratón, mantener Mayús
+        # (en la mayoría de las terminales); `wv-app --sin-raton` lo apaga y deja la selección normal de la terminal.
+        Watchtower().run(mouse='--sin-raton' not in sys.argv[1:])
     except d.Cerrado:
         sys.exit(1)
     subprocess.run(['stty', 'sane'], check=False)

@@ -13,7 +13,7 @@ Es el programa con el que se administra el servidor día a día: personas y sus 
 
 3. Pide la clave de `adm-USUARIO` (la de administración, no la de la VPN).
 
-La terminal debe medir al menos **80 columnas por 24 filas**; si es más pequeña, la app lo avisa y no abre. Para salir, tecla `q`. Si pasan **10 minutos sin tocar nada**, se cierra sola.
+La terminal debe medir al menos **80 columnas por 24 filas**; si es más pequeña, la app lo avisa y no abre. Se maneja con el teclado (Tab, flechas, Enter, Esc) y también con el **ratón**: clic en botones y filas. Las **claves** que se muestran una sola vez aparecen en una caja de texto ya seleccionada: pulse **Copiar** (la envía al portapapeles de su terminal) o `Ctrl+C` con la caja enfocada. Si su terminal no admite ese portapapeles, use «Mostrar en consola» y copie desde allí. Para copiar otro texto de la pantalla con el ratón, mantenga **Mayús** mientras selecciona. Si su terminal no transmite el ratón por SSH y prefiere la selección normal, abra la app con `sudo wv-app --sin-raton`. Para salir, tecla `q`. Si pasan **10 minutos sin tocar nada**, se cierra sola.
 
 ## Las cinco secciones
 
@@ -23,7 +23,7 @@ La terminal debe medir al menos **80 columnas por 24 filas**; si es más pequeñ
 | 2 | Personas | Lista con búsqueda (`/`). Alta de una persona, su ficha, acceso remoto, claves, cambio de área, eliminación y, para el área `sistemas`, su cuenta de administración (`adm-…`) |
 | 3 | Áreas y carpetas | Crear áreas, decidir si Dirección lee su carpeta, eliminar un área (sus archivos se archivan, no se borran) |
 | 4 | Vigilancia | Cambios en archivos importantes (revisar y aprobar) y quién entró y cuándo |
-| 5 | Servidor | Acceso desde internet, correo de avisos, horario y feriados, certificado de la VPN, red, plazos de vencimiento, integridad de archivos, puntos de restauración (crear, restaurar, quitar y ver el historial; ver `GUIA-RESTAURAR.md`) e instalación |
+| 5 | Servidor | Acceso desde internet, correo de avisos, horario y feriados, certificado de la VPN, red, plazos de vencimiento, bloqueos (ver y levantar los de IP y cuentas de administración), integridad de archivos, puntos de restauración (crear, restaurar, quitar y ver el historial; ver `GUIA-RESTAURAR.md`) e instalación |
 
 Teclas útiles: `Tab` pasa al botón siguiente, `Enter` lo pulsa, `Esc` vuelve, `?` muestra la ayuda.
 
@@ -59,3 +59,25 @@ Solo las personas del área `sistemas` con acceso remoto pueden tener una cuenta
 | Acceso directo | `/usr/local/sbin/wv-app` |
 
 No hace falta respaldar nada de esto: se reinstala con `sudo wv-install --etapa 08`.
+
+## Bloqueos: levantar el de una IP o de una cuenta de administración
+
+Cuando alguien falla la clave varias veces, el servidor se protege solo:
+
+- **Una dirección IP** queda bloqueada **1 hora** (Fail2ban) tras 4 intentos fallidos en la VPN o el panel web, o 3 en SSH.
+- **Una cuenta de administración** (`adm-…`) queda bloqueada **15 minutos** tras 3 claves erróneas, para SSH, `sudo` y el panel web.
+
+Ambos se levantan solos al cumplirse el plazo. Si hay que levantarlos antes (por ejemplo, una persona que se equivocó al escribir y necesita entrar ya): **Servidor → Bloqueos**, elegir la fila y **Desbloquear**. La pantalla lista las direcciones y cuentas bloqueadas en ese momento; pide confirmación y deja registro. Antes de desbloquear una IP, compruebe que es de alguien conocido: si era un ataque, volverá a bloquearse al fallar de nuevo.
+
+Con comandos, lo mismo:
+
+```
+sudo wv-vpn bloqueos                  # lista las IP y cuentas bloqueadas
+sudo wv-vpn desbloquear 203.0.113.7   # levanta el bloqueo de una IP (en todas sus jaulas)
+sudo wv-vpn desbloquear ana           # levanta el bloqueo de adm-ana
+```
+
+Dos casos que la app no puede resolver por sí sola:
+
+- **Si la IP bloqueada es la suya**, no podrá entrar al servidor para levantarla. Otra persona administradora, desde otra IP, puede hacerlo; si no hay otra, espere la hora.
+- **Si una persona olvidó su clave** de administración, desbloquear no basta: en su ficha use **Nueva clave de administración**, que además levanta el bloqueo.

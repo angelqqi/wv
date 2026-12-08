@@ -169,6 +169,11 @@ def claves():
     return leer('claves')['datos']['claves']
 
 
+def bloqueos():
+    """Bloqueos activos (`bloqueos`): ips [{jaula, ip}] bloqueadas por Fail2ban y cuentas [{cuenta, minutos}] de administración bloqueadas."""
+    return leer('bloqueos')['datos']
+
+
 def certificado():
     """Estado del certificado del servidor y de su renovación (`cert estado`): certificado, vence, dias_restantes, siguiente,
     pendientes (lista)... Los números llegan como texto."""

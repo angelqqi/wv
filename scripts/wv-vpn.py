@@ -1441,6 +1441,75 @@ def cmd_admin_del(a):
     say(f'eliminada {adm}; la cuenta diaria {u} no cambia')
 
 
+# ---------- bloqueos (Fail2ban por IP, faillock por cuenta de administración) ----------
+FAILLOCK_DENY = 3        # same values as configs/faillock.conf (deny, unlock_time)
+FAILLOCK_UNLOCK = 900
+
+
+def banned_ips():
+    """[(jail, ip)] banned by Fail2ban now. Empty if Fail2ban is not installed or not running."""
+    jails = re.search(r'Jail list:\s*(.*)', sh(['fail2ban-client', 'status'], check=False))
+    out = []
+    for jail in re.split(r'[,\s]+', jails.group(1).strip()) if jails else []:
+        if not jail:
+            continue
+        ips = re.search(r'Banned IP list:\s*(.*)', sh(['fail2ban-client', 'status', jail], check=False))
+        out += [(jail, ip) for ip in (ips.group(1).split() if ips else [])]
+    return out
+
+
+def admin_failures(adm):
+    """(valid failures, minutes left of the lock, 0 if not locked) for one admin account, from `faillock`."""
+    times = []
+    for line in sh(['faillock', '--user', adm], check=False).splitlines():
+        m = re.match(r'(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\s.*\sV\s*$', line)
+        if m:
+            times.append(datetime.datetime.strptime(m.group(1), '%Y-%m-%d %H:%M:%S'))
+    if len(times) < FAILLOCK_DENY:
+        return len(times), 0
+    left = FAILLOCK_UNLOCK - (datetime.datetime.now() - max(times)).total_seconds()
+    return len(times), max(0, -(-int(left) // 60))
+
+
+def cmd_bloqueos(a):
+    """wv-vpn bloqueos: IPs blocked by Fail2ban and admin accounts locked by too many wrong passwords.
+    Lines: ip|JAIL|IP and cuenta|ADM-ACCOUNT|MINUTES-LEFT."""
+    for jail, ip in banned_ips():
+        say(f'ip|{jail}|{ip}')
+    for adm in admin_accounts():
+        _, minutes = admin_failures(adm)
+        if minutes:
+            say(f'cuenta|{adm}|{minutes}')
+
+
+def cmd_desbloquear(a):
+    """wv-vpn desbloquear IP|USUARIO: lift the Fail2ban ban of an IP (in every jail) or the lock of an admin account."""
+    target = a.objetivo.strip()
+    try:
+        ip = str(ipaddress.ip_address(target))
+    except ValueError:
+        ip = None
+    if ip:
+        jails = sorted({j for j, i in banned_ips() if i == ip})
+        if not jails:
+            die(f'{ip} no está bloqueada (vea `wv-vpn bloqueos`)')
+        confirm(a, f'¿levantar el bloqueo de {ip} ({", ".join(jails)})?')
+        for j in jails:
+            sh(['fail2ban-client', 'set', j, 'unbanip', ip])
+        log(f'desbloquear ip={ip} jaulas={",".join(jails)}')
+        return say(f'ok: {ip} desbloqueada ({", ".join(jails)})')
+    adm = target if target.startswith(ADMIN_PREFIX) else ADMIN_PREFIX + target
+    if not re.fullmatch(r'[a-z][a-z0-9-]{0,40}', adm) or adm not in admin_accounts():
+        die(f'«{target}» no es una dirección IP ni una cuenta de administración (adm-USUARIO)')
+    tries, _ = admin_failures(adm)
+    if not tries:
+        die(f'{adm} no tiene intentos fallidos ni bloqueo')
+    confirm(a, f'¿levantar el bloqueo de {adm} ({tries} intento(s) fallido(s))?')
+    sh(['faillock', '--user', adm, '--reset'])
+    log(f'desbloquear cuenta={adm}')
+    say(f'ok: {adm} desbloqueada (podrá entrar con su clave actual)')
+
+
 OPEN_ACCOUNT = 'initial account'
 
 
@@ -2613,6 +2682,10 @@ def json_data(a, text):
             group, _, key = name.partition('.')
             out.setdefault(group, {})[key] = int(value)
         return out
+    if cmd == 'bloqueos':
+        rows = [x.split('|') for x in text.splitlines() if x.count('|') == 2]
+        return {'ips': [{'jaula': j, 'ip': v} for k, j, v in rows if k == 'ip'],
+                'cuentas': [{'cuenta': j, 'minutos': int(v)} for k, j, v in rows if k == 'cuenta']}
     if cmd == 'cert' and a.accion == 'estado':
         d = _kv(text)
         d['pendientes'] = [x for x in d.get('pendientes', '').split(',') if x]
@@ -2673,6 +2746,8 @@ def main():
         '--pubkey', required=True, help='file with the SSH public key of this person')
     add('admin-passwd', cmd_admin_passwd, 'user')
     add('admin-del', cmd_admin_del, 'user')
+    add('bloqueos', cmd_bloqueos)
+    add('desbloquear', cmd_desbloquear, 'objetivo')
     add('setip', cmd_setip, 'user', 'ip')
     add('fw', cmd_fw, 'action', 'user', 'port')
     add('areas', cmd_areas)

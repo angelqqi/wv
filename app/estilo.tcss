@@ -94,5 +94,8 @@ Entrega { background: $surface; align: left top; }
 #entrega-titulo { height: 1; width: 100%; background: $accent; color: $background; text-style: bold; }
 #entrega-cuerpo { height: auto; }
 #qr { width: 45; height: 23; }
+#entrega-datos .fila-clave { height: 1; width: 100%; }
+#entrega-datos .etiqueta { width: 1fr; }
+#entrega-datos .clave { width: 100%; }
 #entrega-datos { width: 1fr; height: auto; padding: 1 2; }
 .dato { text-style: bold; }
