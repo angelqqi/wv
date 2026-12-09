@@ -1,6 +1,8 @@
 """Aspecto: colores por significado, color de cada opción según su acción y etiquetas de las fichas.
 Colores con nombre (los de la terminal), así se leen con cualquier tema. El color nunca es la única señal:
-la opción dice lo que hace y la elegida va en vídeo inverso."""
+la opción dice lo que hace y la elegida lleva » y fondo.
+La consola de la máquina no tiene fondos claros y pinta la negrita como color claro: sobre un fondo, letra negra,
+sin negrita y sin vídeo inverso (con él, la letra queda del mismo color que el fondo)."""
 import re
 
 from prompt_toolkit.styles import Style
@@ -9,7 +11,7 @@ from rich.text import Text
 MARCO = 'cyan'                  # bordes de paneles y tablas
 TITULO = 'bold bright_cyan'
 ETIQUETA = 'cyan'               # el «Área:» de una ficha
-BARRA = 'bold black on cyan'    # nombre de la app en cada pantalla
+BARRA = 'black on cyan'         # nombre de la app en cada pantalla
 
 ESTILO = Style([
     ('qmark', 'fg:ansibrightcyan bold'), ('question', 'bold'), ('pointer', 'fg:ansibrightcyan bold'),
@@ -18,7 +20,8 @@ ESTILO = Style([
     ('crear', 'fg:ansibrightgreen'), ('cuidado', 'fg:ansiyellow'), ('peligro', 'fg:ansibrightred'),
     ('volver', 'fg:ansibrightblack'), ('normal', ''),
     ('edita', 'fg:ansibrightgreen'), ('ver', 'fg:ansibrightcyan'), ('sin', 'fg:ansibrightblack'),   # acceso a una carpeta
-    ('elegida', 'reverse bold'),                  # se suma al color de la opción: queda como un botón
+    ('elegida', 'noreverse nobold fg:ansiblack bg:ansicyan'),    # la opción bajo el cursor, igual para todas
+    ('highlighted', ''), ('selected', ''),        # sin el vídeo inverso que questionary trae de fábrica
 ])
 
 # Una opción toma el color según cómo empieza su rótulo; lo que no está aquí es «normal».
@@ -48,8 +51,15 @@ def colorear(pregunta, colores):
             continue
 
         def con_color(dibujar=original):
-            return [((f'class:{colores[t[1]]}' + (' class:elegida' if t[0] == 'class:highlighted' or t[0] == 'class:selected' else ''), t[1])
-                     if t[1] in colores else t) for t in dibujar()]
+            salida, bajo_cursor = [], False
+            for t in dibujar():
+                if t[0] == '[SetCursorPosition]':
+                    bajo_cursor = True
+                elif t[1] in colores:     # questionary marca también la opción inicial: solo cuenta la del cursor
+                    t = (f'class:{colores[t[1]]}' + (' class:elegida' if bajo_cursor else ''), t[1])
+                    bajo_cursor = False
+                salida.append(t)
+            return salida
         control.text = con_color
 
 
