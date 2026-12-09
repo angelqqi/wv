@@ -13,21 +13,21 @@ Es el programa con el que se administra el servidor día a día: personas y sus 
 
 3. Pide la clave de `adm-USUARIO` (la de administración, no la de la VPN).
 
-La terminal debe medir al menos **80 columnas por 24 filas**; si es más pequeña, la app lo avisa y no abre. Se maneja con el teclado (Tab, flechas, Enter, Esc) y también con el **ratón**: clic en botones y filas. Las **claves** que se muestran una sola vez aparecen en una caja de texto ya seleccionada: pulse **Copiar** (la envía al portapapeles de su terminal) o `Ctrl+C` con la caja enfocada. Si su terminal no admite ese portapapeles, use «Mostrar en consola» y copie desde allí. Para copiar otro texto de la pantalla con el ratón, mantenga **Mayús** mientras selecciona. Si su terminal no transmite el ratón por SSH y prefiere la selección normal, abra la app con `sudo wv-app --sin-raton`. Para salir, tecla `q`. Si pasan **10 minutos sin tocar nada**, se cierra sola.
+La terminal debe medir al menos **80 columnas por 24 filas**; si es más pequeña, la app lo avisa y no abre. Se maneja con el teclado (Tab, flechas, Enter, Esc) y también con el **ratón**: clic en botones y filas. Las **claves** que se muestran una sola vez aparecen en una caja de texto ya seleccionada: pulse **Copiar** (la envía al portapapeles de su terminal) o `Ctrl+C` con la caja enfocada. Si su terminal no admite ese portapapeles, use «Mostrar en consola» y copie desde allí. Para copiar otro texto de la pantalla con el ratón, mantenga **Mayús** mientras selecciona. Si su terminal no transmite el ratón por SSH y prefiere la selección normal, abra la app con `sudo wv-app --sin-raton`. Para salir, tecla `q`. Si pasan **10 minutos sin tocar nada**, se cierra sola; un minuto antes avisa, y pulsar cualquier tecla la mantiene abierta. Desde 100 columnas, Usuarios, Áreas y Servidor muestran la lista y el detalle lado a lado; en una terminal más estrecha el detalle ocupa la pantalla y `Esc` vuelve a la lista.
 
 ## Las cinco secciones
 
 | Tecla | Sección | Para qué sirve |
 |---|---|---|
 | 1 | Inicio | Lo que está pendiente (claves por vencer, cambios en archivos, cuenta de instalación abierta, red sin confirmar), cada cosa con su botón |
-| 2 | Personas | Lista con búsqueda (`/`). Alta de una persona, su ficha, acceso remoto, claves, cambio de área, eliminación y, para el área `sistemas`, su cuenta de administración (`adm-…`) |
+| 2 | Usuarios | Lista con búsqueda (`/`). Alta de una persona, su ficha, acceso remoto, claves, cambio de área, eliminación y, para el área `sistemas`, su cuenta de administración (`adm-…`) |
 | 3 | Áreas y carpetas | Crear áreas, decidir si Dirección lee su carpeta, eliminar un área (sus archivos se archivan, no se borran) |
 | 4 | Vigilancia | Cambios en archivos importantes (Comparar ahora, revisar y aprobar) y quién entró y cuándo. Inicio muestra lo que encontró la última comparación (la diaria de la madrugada o la de Comparar ahora) |
 | 5 | Servidor | Acceso desde internet, correo de avisos, horario y feriados, certificado de la VPN, red, plazos de vencimiento, bloqueos (ver y levantar los de IP y cuentas de administración), integridad de archivos, puntos de restauración (crear, restaurar, quitar y ver el historial; ver `GUIA-RESTAURAR.md`) e instalación |
 
 En la ficha de una persona con acceso remoto, **Perfil VPN** muestra su archivo `.ovpn` con dos botones: **Copiar perfil** (lo envía al portapapeles de la terminal) y **Mostrar en consola** (lo imprime para seleccionarlo con el ratón). El mismo botón aparece al crear a la persona, al darle acceso remoto y al renovar su llave. Se pega en un archivo con extensión `.ovpn`. Si no se tiene la app: `sudo wv-vpn profile USUARIO --print` imprime el mismo perfil, y a mano se arma con `cat` (ver el informe técnico, 7.4).
 
-Teclas útiles: `Tab` pasa al botón siguiente, `Enter` lo pulsa, `Esc` vuelve, `?` muestra la ayuda.
+Teclas útiles: `Tab` pasa al botón siguiente, `Enter` lo pulsa, `Esc` vuelve un paso (también dentro de cada ajuste de Servidor), `Ctrl+P` abre la paleta para ir a cualquier pantalla o usuario escribiendo su nombre, `?` muestra la ayuda. En la ficha de una persona, las acciones delicadas (quitar el acceso remoto o el acceso, renovar el perfil VPN, eliminar al usuario y eliminar su cuenta de administración) están dentro de **Zona delicada**, que se despliega con Enter. En **Servidor**, la lista de la izquierda muestra el estado de cada ajuste; los textos largos de explicación van plegados en «Cómo funciona».
 
 ## Cuenta de administración
 

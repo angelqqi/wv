@@ -4,6 +4,10 @@ Esta guía es para quien administra el servidor ya instalado. Sirve para que las
 
 Es **opcional y viene apagado**. Apagado, el servidor solo acepta la VPN desde la red local. Encenderlo no cambia nada más: SSH, el panel web y Samba siguen cerrados a internet. Desde afuera, quien entra por la VPN solo llega a las carpetas compartidas.
 
+## Orden recomendado
+
+Si el servidor va a atender a personas desde internet, **configure este acceso antes de crear las cuentas VPN**. Así cada perfil `.ovpn` nace con la dirección pública y se entrega una sola vez. Si se crean cuentas primero, sus perfiles llevan la IP local y no funcionan desde afuera hasta que se regeneren y se vuelvan a entregar (ver «Encender»).
+
 ## Qué hace falta antes
 
 1. **Una dirección que no cambie.** Hay dos formas:

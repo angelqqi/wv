@@ -35,7 +35,9 @@ paso "App de administracion"
 # (configs/app/requirements.txt). Los .pyc se generan ahora; el lanzador arranca con -B para no escribir mas.
 APP=$OPT/app
 install -d -m 755 "$APP"
-for f in app.py datos.py entrega.py ventanas.py estilo.tcss; do install -m 644 "$REPO_DIR/app/$f" "$APP/$f"; done
+for f in app.py constantes.py datos.py entrega.py paleta.py ventanas.py estilo.tcss; do install -m 644 "$REPO_DIR/app/$f" "$APP/$f"; done
+install -d -m 755 "$APP/vistas"
+for f in "$REPO_DIR"/app/vistas/*.py; do install -m 644 "$f" "$APP/vistas/$(basename "$f")"; done
 [ -x "$APP/venv/bin/python" ] || python3 -m venv "$APP/venv" || fallo "no se pudo crear el entorno de la app (falta python3-venv)"
 "$APP/venv/bin/python" -m pip install --quiet --disable-pip-version-check --require-hashes --no-deps --retries 3 \
   -r "$C/app/requirements.txt" || fallo "no se pudo instalar Textual (sin internet o huella distinta): vuelva a ejecutar sudo wv-install"
