@@ -1470,8 +1470,20 @@ FAILLOCK_DENY = 3        # same values as configs/faillock.conf (deny, unlock_ti
 FAILLOCK_UNLOCK = 900
 
 
+def f2b_ufw_rules():
+    """[(jail, ip, action)] of the firewall rules Fail2ban left in ufw (comment «by Fail2Ban after N attempts against JAIL»).
+    The ban lives in ufw, but Fail2ban only remembers it in memory: after a restart the rule stays and `fail2ban-client` no longer lists it."""
+    rules = []
+    for line in sh(['ufw', 'status'], check=False).splitlines():
+        m = re.match(r'Anywhere(?: \(v6\))?\s+(REJECT|DENY) IN\s+(\S+)\s+#\s*by Fail2Ban after \d+ attempts against (\S+)', line)
+        if m:
+            rules.append((m.group(3), m.group(2), m.group(1)))
+    return rules
+
+
 def banned_ips():
-    """[(jail, ip)] banned by Fail2ban now. Empty if Fail2ban is not installed or not running."""
+    """[(jail, ip)] banned now: those Fail2ban lists plus the ones that remain only as a ufw rule (see f2b_ufw_rules).
+    Empty if there is neither."""
     jails = re.search(r'Jail list:\s*(.*)', sh(['fail2ban-client', 'status'], check=False))
     out = []
     for jail in re.split(r'[,\s]+', jails.group(1).strip()) if jails else []:
@@ -1479,6 +1491,7 @@ def banned_ips():
             continue
         ips = re.search(r'Banned IP list:\s*(.*)', sh(['fail2ban-client', 'status', jail], check=False))
         out += [(jail, ip) for ip in (ips.group(1).split() if ips else [])]
+    out += [(j, ip) for j, ip, _ in f2b_ufw_rules() if (j, ip) not in out]
     return out
 
 
@@ -1519,7 +1532,10 @@ def cmd_desbloquear(a):
             die(f'{ip} no está bloqueada (vea `wv-vpn bloqueos`)')
         confirm(a, f'¿levantar el bloqueo de {ip} ({", ".join(jails)})?')
         for j in jails:
-            sh(['fail2ban-client', 'set', j, 'unbanip', ip])
+            sh(['fail2ban-client', 'set', j, 'unbanip', ip], check=False)   # falla si Fail2ban ya no recuerda el bloqueo: queda la regla de ufw
+        for _, rip, action in f2b_ufw_rules():                               # regla que Fail2ban dejó en ufw (o no alcanzó a quitar)
+            if rip == ip:
+                sh(['ufw', 'delete', action.lower(), 'from', ip])
         log(f'desbloquear ip={ip} jaulas={",".join(jails)}')
         return say(f'ok: {ip} desbloqueada ({", ".join(jails)})')
     adm = target if target.startswith(ADMIN_PREFIX) else ADMIN_PREFIX + target
@@ -2412,6 +2428,18 @@ def cmd_plazos(a):
         say('aplicado a las cuentas existentes')
 
 
+READ_ONLY = ('roles', 'list', 'names', 'rolenames', 'used-names', 'check', 'claves', 'show', 'bloqueos', 'areas')
+
+
+def reads_only(a):
+    """True si la orden solo lee (no toma el candado de las herramientas wv, que sirve para los cambios)."""
+    if a.cmd in READ_ONLY:
+        return True
+    if a.cmd == 'plazos':
+        return not a.valores
+    return a.cmd == 'cert' and a.accion == 'estado'
+
+
 def cmd_cert(a):
     """wv-vpn cert estado|preparar|entregado|descartar|cambiar|deshacer|cerrar|plantilla: renewal of the VPN server certificate without a cut."""
     acts = {'estado': cert_estado, 'preparar': cert_preparar, 'entregado': cert_entregado,
@@ -2787,7 +2815,7 @@ def main():
     a = ap.parse_args()
     if a.cmd == 'fw' and a.action not in ('add', 'del'):
         die('fw: la acción debe ser add|del  (wv-vpn fw add <usuario> 22/tcp)')
-    common.start(a.json)
+    common.start(a.json, lock=not reads_only(a))   # lecturas sin candado: si no, las de la app (en paralelo) y las tareas se pisaban
     try:
         if a.json:
             common.run_json(a, json_data)
