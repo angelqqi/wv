@@ -1129,6 +1129,7 @@ class Watchtower(App):
             r = await self.pedir(d.comparar)
             if r:
                 await self.push_screen_wait(Texto('Comparación con la foto guardada', '\n'.join(r['salida'])))
+                await self.refrescar()      # Inicio y esta pestaña muestran lo que acaba de encontrar la comparación
             return
         # revisar: compara y prepara la base nueva; aprobar es una sola ventana con lo que cambió y la confirmación
         r = await self.pedir(d.cambiar, 'review', herramienta='wv-aide', cambio=True)

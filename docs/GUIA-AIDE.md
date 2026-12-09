@@ -41,6 +41,7 @@ La base queda en `/var/lib/aide/aide.db`.
 | `sudo wv-vpn check` | Compara en el momento. Resume por grupo, con algunas rutas |
 | `sudo wv-aide check` | El informe completo de AIDE |
 | `wv-app` > Vigilancia > Comparar ahora | El mismo informe completo |
+| Inicio de `wv-app` | Lo que encontró la última comparación (la de `wv-aide-diario` por la madrugada, o la de **Comparar ahora**); no compara al abrir |
 | Correo diario | El resultado de `wv-vpn check`, si hay problemas y el correo está activado |
 
 Si el único cambio es `/etc/webmin/miniserv.conf`, `wv-vpn check` lo muestra como `note:` y no como problema, porque abrir una terminal en Webmin lo modifica sin que sea una manipulación. Una nota sola no genera el correo diario. Si ese archivo cambia junto con otros, o desaparece o aparece uno nuevo, sale como problema, como siempre.
@@ -89,7 +90,7 @@ Se puede hacer desde el menú o editando `/etc/wv-vpn/aide.json`.
 | `groups` | Grupos de rutas; cada uno se puede activar, desactivar o ampliar |
 | `attrs` (por grupo) | `content`: contenido y permisos. `perms`: solo dueño y permisos. `tools`: herramientas de auditoría |
 | `exclude` | Rutas que no se comparan. `*` representa un nombre cualquiera |
-| `daily_time`, `random_delay_minutes` | Hora de la tarea diaria de AIDE y su margen |
+| `daily_time`, `random_delay_minutes` | Hora y margen de las dos tareas diarias: la de AIDE (`dailyaidecheck`, deja su informe en los registros) y `wv-aide-diario`, que compara y guarda lo encontrado para que la app lo muestre en Inicio |
 | `check_in_wv_check` | Si es `false`, `wv-vpn check` y el correo diario **dejan de comparar archivos** |
 
 Después de editar el archivo a mano:

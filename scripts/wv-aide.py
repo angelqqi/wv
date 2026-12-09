@@ -25,6 +25,11 @@ KEY_RULES = '/etc/audit/rules.d/62-wv-ssh-keys.rules'
 AIDE = '/usr/bin/aide'
 AIDE_USER = '_aide'
 TIMER = 'dailyaidecheck.timer'
+# la comparación diaria de Ubuntu (dailyaidecheck) deja su resultado solo en sus registros; esta segunda tarea compara también
+# y guarda lo encontrado para que la app y `health --cached` lo muestren sin comparar de nuevo
+DAILY_SERVICE = '/etc/systemd/system/wv-aide-diario.service'
+DAILY_TIMER_FILE = '/etc/systemd/system/wv-aide-diario.timer'
+DAILY_TIMER = 'wv-aide-diario.timer'
 REVIEW_MINUTES = 60          # a reviewed candidate can be accepted this long
 KEEP_REPORTS = 20
 SHOWN_PATHS = 5              # per group in the short summary
@@ -261,6 +266,17 @@ def timer_dropin(c):
             f"RandomizedDelaySec={c['random_delay_minutes']}min\n")
 
 
+def daily_service():
+    return (MARK + '\n[Unit]\nDescription=Comparar los archivos vigilados y guardar el resultado (wv-aide)\n\n'
+            '[Service]\nType=oneshot\nExecStart=/usr/local/sbin/wv-aide health\n')
+
+
+def daily_timer(c):
+    return (MARK + '\n[Unit]\nDescription=Comparación diaria de integridad (wv-aide)\n\n[Timer]\n'
+            f"OnCalendar=*-*-* {c['daily_time']}:00\nRandomizedDelaySec={c['random_delay_minutes']}min\nPersistent=true\n\n"
+            '[Install]\nWantedBy=timers.target\n')
+
+
 def cmd_apply(a):
     c = read_config()
     tmp = CONFIG + '.new'
@@ -274,7 +290,10 @@ def cmd_apply(a):
     os.replace(tmp, CONFIG)
     os.makedirs(os.path.dirname(TIMER_DROPIN), exist_ok=True)
     write(TIMER_DROPIN, timer_dropin(c), 0o644)
-    for cmd in (['systemctl', 'daemon-reload'], ['systemctl', 'enable', TIMER], ['systemctl', 'restart', TIMER]):
+    write(DAILY_SERVICE, daily_service(), 0o644)
+    write(DAILY_TIMER_FILE, daily_timer(c), 0o644)
+    for cmd in (['systemctl', 'daemon-reload'], ['systemctl', 'enable', TIMER], ['systemctl', 'restart', TIMER],
+                ['systemctl', 'enable', DAILY_TIMER], ['systemctl', 'restart', DAILY_TIMER]):
         must(cmd)
     if os.path.isdir(os.path.dirname(KEY_RULES)) and read_text(KEY_RULES) != key_rules():
         write(KEY_RULES, key_rules(), 0o640)
@@ -320,6 +339,7 @@ def cmd_check(a):
     r = aide(['--check'])
     differ, found = result(r)
     RESULT.update(hay_cambios=differ, conteo={k: len(v) for k, v in found.items()})
+    remember(differ, found, c)      # así la pantalla de inicio de la app también avisa tras «Comparar ahora»
     if not differ:
         print('Sin cambios respecto de la base.')
     elif a.summary:
@@ -497,6 +517,18 @@ def cmd_edit(a):
     return 0
 
 
+def remember(differ, found, c):
+    """What the last comparison found, kept so screen headers (health --cached) can repeat it without comparing again."""
+    if differ and found['changed'] == [WEBMIN_CONF] and not found['added'] and not found['removed']:
+        lines = [WEBMIN_NOTE]       # only the file that Webmin itself rewrites: a note, not a problem
+    else:
+        lines = ['cambios respecto de la base. ' + x for x in summary(found, c)] + [ADVICE] if differ else []
+    state = load_state()
+    state['last'] = {'at': now().isoformat(timespec='seconds'), 'lines': lines}
+    save_state(state)
+    return lines
+
+
 def health(cached=False):
     """cached: do not compare now, repeat what the last comparison found (for screen headers)."""
     try:
@@ -508,8 +540,11 @@ def health(cached=False):
         return ['aide.json cambió y no se ha aplicado (sudo wv-aide apply)']
     if read_text(TIMER_DROPIN) != timer_dropin(c):
         bad.append('el horario diario no coincide con aide.json (sudo wv-aide apply)')
-    if run(['systemctl', 'is-active', TIMER]).stdout.strip() != 'active':
-        bad.append(f'{TIMER} no está activo (sudo wv-aide apply)')
+    if read_text(DAILY_SERVICE) != daily_service() or read_text(DAILY_TIMER_FILE) != daily_timer(c):
+        bad.append('la tarea diaria que guarda el resultado no coincide con aide.json (sudo wv-aide apply)')
+    for unit in (TIMER, DAILY_TIMER):
+        if run(['systemctl', 'is-active', unit]).stdout.strip() != 'active':
+            bad.append(f'{unit} no está activo (sudo wv-aide apply)')
     if os.path.isdir(os.path.dirname(KEY_RULES)) and read_text(KEY_RULES) != key_rules():
         bad.append('hay carpetas .ssh sin vigilar en auditd (sudo wv-aide apply)')
     if not os.path.exists(database()):
@@ -525,14 +560,7 @@ def health(cached=False):
         differ, found = result(aide(['--check']))
     except ValueError as e:
         return bad + [str(e)]
-    if differ and found['changed'] == [WEBMIN_CONF] and not found['added'] and not found['removed']:
-        lines = [WEBMIN_NOTE]       # only the file that Webmin itself rewrites: a note, not a problem
-    else:
-        lines = ['cambios respecto de la base. ' + x for x in summary(found, c)] + [ADVICE] if differ else []
-    state = load_state()
-    state['last'] = {'at': now().isoformat(timespec='seconds'), 'lines': lines}
-    save_state(state)
-    return bad + lines
+    return bad + remember(differ, found, c)
 
 
 def cmd_health(a):
