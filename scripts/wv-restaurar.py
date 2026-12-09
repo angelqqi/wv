@@ -33,13 +33,19 @@ KEYS = {'keep', 'dir', 'paths', 'exclude'}
 AFTER = [('/etc/ssh', [['sshd', '-t'], ['systemctl', 'restart', 'ssh']]),
          ('/etc/samba', [['testparm', '-s'], ['systemctl', 'restart', 'smbd']]),
          ('/etc/openvpn', [['systemctl', 'restart', 'openvpn-server@server']]),
-         ('/etc/webmin', [['systemctl', 'restart', 'webmin']]),
+         ('/etc/webmin', [['systemctl', 'reload-or-restart', 'webmin']]),   # not restart: it would kill a run started from its terminal
          ('/etc/chrony', [['systemctl', 'restart', 'chrony']]),
          ('/etc/fail2ban', [['systemctl', 'restart', 'fail2ban']]),
          ('/etc/ufw', [['ufw', 'reload']]),
          ('/etc/audit', [['augenrules', '--load']]),
          ('/etc/sysctl.d', [['sysctl', '--system']]),
-         ('/etc/systemd', [['systemctl', 'daemon-reload']])]
+         ('/etc/systemd', [['systemctl', 'daemon-reload']]),
+         # the folder permissions are not in the point: they are rebuilt from the restored list of areas
+         ('/etc/wv-vpn/roles.json', [['wv-vpn', 'shares-sync', '--yes']])]
+# qué nota la gente al recargar (se dice antes de pedir la confirmación); lo demás no corta a nadie
+AVISOS = {'/etc/samba': 'Samba se reinicia: los archivos abiertos en este momento se desconectan',
+          '/etc/openvpn': 'OpenVPN se reinicia: las conexiones VPN se cortan',
+          '/etc/webmin': 'Webmin se recarga: el panel web no responde unos segundos y una terminal abierta en él puede cortarse'}
 REBOOT = ('/etc/netplan', '/etc/fstab', '/etc/apparmor.d', '/etc/modprobe.d', '/etc/pam.d', '/etc/security')
 POINTS = []     # lo que dejó cmd_listar, para --json
 
@@ -255,6 +261,11 @@ def cmd_historial(a):
     return 0
 
 
+def under(touched, prefix):
+    """Was anything at or below `prefix` restored?"""
+    return any(t == prefix or t.startswith(prefix + '/') for t in touched)
+
+
 def cmd_restaurar(a):
     c = read_config()
     m = find(c, a.id)
@@ -262,18 +273,19 @@ def cmd_restaurar(a):
     if sha256(tar) != m['sha256']:
         raise ValueError(f'el punto {m["id"]} está dañado (la suma de control no coincide): no se restaura')
     names = [x for x in run(['tar', '-tzf', tar]).stdout.splitlines() if x and not x.endswith('/')]
-    confirm(a, f'Se repondrán {len(names)} archivos de {m["fecha"]} ({m["nota"] or "sin nota"}) sobre los actuales. '
-               'Los cambios hechos después en esos archivos se pierden.')
+    touched = ['/' + x.lstrip('./') for x in names]
+    confirm(a, '\n'.join([f'Se repondrán {len(names)} archivos de {m["fecha"]} ({m["nota"] or "sin nota"}) sobre los actuales. '
+                          'Los cambios hechos después en esos archivos se pierden.',
+                          *(text for prefix, text in AVISOS.items() if under(touched, prefix))]))
     prev = make_point(c, f'antes de restaurar {m["id"]}', 'previo')
     print(f'punto previo {prev["id"]} guardado: sirve para deshacer esta restauración')
     r = run(['tar', '--acls', '--xattrs', '--numeric-owner', '-xzpf', tar, '-C', ROOT])
     if r.returncode:
         raise ValueError(f'tar falló al reponer: {(r.stderr or r.stdout).strip()[:300]}. Para volver: wv-restaurar restaurar {prev["id"]}')
     log(f'restaurar {m["id"]} previo={prev["id"]} archivos={len(names)}')
-    touched = ['/' + x.lstrip('./') for x in names]
     warn = []
     for prefix, cmds in AFTER:
-        if not any(t == prefix or t.startswith(prefix + '/') for t in touched):
+        if not under(touched, prefix):
             continue
         for cmd in cmds:
             r = run(cmd)
@@ -283,7 +295,7 @@ def cmd_restaurar(a):
     print(f'ok: {len(names)} archivos repuestos desde {m["id"]}')
     for w in warn:
         print(f'note: {w}. Para volver al estado anterior: wv-restaurar restaurar {prev["id"]}')
-    if any(t == p or t.startswith(p + '/') for t in touched for p in REBOOT):
+    if any(under(touched, p) for p in REBOOT):
         print('note: se repusieron archivos de red, arranque o seguridad: reinicie el servidor para que apliquen')
     print('Después: wv-aide review y wv-aide accept (los archivos repuestos aparecen como cambios) y wv-vpn check')
     return 1 if warn else 0

@@ -144,6 +144,8 @@ Hay que estar conectado **por SSH como `adm-USUARIO`**. Así queda demostrado qu
 sudo wv-install --cerrar-cuenta-inicial
 ```
 
+Antes de preguntar avisa que el panel web (Webmin) se recarga y no responde unos segundos.
+
 Responder `si`. Por qué es importante cerrarla y qué hacer si falla: [Cerrar la cuenta de instalación](GUIA-INSTALACION.md#cerrar-la-cuenta-de-instalación-no-se-puede-omitir).
 
 Si `sudo` responde `PAM error: Permission denied`, la clave escrita no es la correcta. Hay que usar la clave de `adm-USUARIO`, no la de `USUARIO`, respetando mayúsculas. Al tercer intento fallido la cuenta se bloquea 15 minutos, así que conviene revisar antes de repetir.

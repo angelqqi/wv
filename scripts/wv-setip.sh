@@ -111,6 +111,7 @@ describe() {
   if [ "$(get "$CONFIG" address)" != "$(get "$TMP" address)" ]; then
     echo "Los perfiles VPN ya entregados apuntan a la direccion anterior: habra que regenerarlos."
   fi
+  echo "Samba se reinicia: los archivos abiertos en este momento se desconectan (tambien si el cambio se deshace)."
 }
 
 lan_rules() { # $1 allow|delete  $2 red

@@ -31,16 +31,14 @@ systemctl daemon-reload
 ok "wv-vpn, wv-app, wv-setip, wv-internet y wv-restaurar"
 
 paso "App de administracion"
-# Textual no viene en Ubuntu en la version que usa la app: va en un entorno aislado con versiones y huellas fijas
-# (configs/app/requirements.txt). Los .pyc se generan ahora; el lanzador arranca con -B para no escribir mas.
+# Rich y questionary van en un entorno aislado con versiones y huellas fijas (configs/app/requirements.txt).
+# Los .pyc se generan ahora; el lanzador arranca con -B para no escribir mas.
 APP=$OPT/app
-install -d -m 755 "$APP"
-for f in app.py constantes.py datos.py entrega.py paleta.py ventanas.py estilo.tcss; do install -m 644 "$REPO_DIR/app/$f" "$APP/$f"; done
-install -d -m 755 "$APP/vistas"
-for f in "$REPO_DIR"/app/vistas/*.py; do install -m 644 "$f" "$APP/vistas/$(basename "$f")"; done
+install -d -m 755 "$APP" "$APP/servidor"
+for f in "$REPO_DIR"/app/*.py "$REPO_DIR"/app/servidor/*.py; do install -m 644 "$f" "$APP/${f#"$REPO_DIR"/app/}"; done
 [ -x "$APP/venv/bin/python" ] || python3 -m venv "$APP/venv" || fallo "no se pudo crear el entorno de la app (falta python3-venv)"
 "$APP/venv/bin/python" -m pip install --quiet --disable-pip-version-check --require-hashes --no-deps --retries 3 \
-  -r "$C/app/requirements.txt" || fallo "no se pudo instalar Textual (sin internet o huella distinta): vuelva a ejecutar sudo wv-install"
+  -r "$C/app/requirements.txt" || fallo "no se pudieron instalar las librerias de la app (sin internet o huella distinta): vuelva a ejecutar sudo wv-install"
 "$APP/venv/bin/python" -m compileall -q "$APP" || fallo "no se pudo precompilar la app"
 chmod -R go-w "$APP"
 ok "sudo wv-app"
@@ -66,7 +64,7 @@ install -d -m 700 "$ROOT/root/wv-vpn-out"
 ok "aplicada"
 
 paso "Carpetas de cada rol y area"
-"$SBIN/wv-vpn" shares-sync || fallo "no se pudieron preparar las carpetas compartidas"
+"$SBIN/wv-vpn" shares-sync --yes || fallo "no se pudieron preparar las carpetas compartidas"
 ok "listas"
 
 paso "Reglas de firewall de la VPN"

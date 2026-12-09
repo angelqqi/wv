@@ -38,6 +38,8 @@ Si más adelante agrega el disco de datos, los puntos antiguos del disco del sis
 
 Desde la app: `sudo wv-app` > Servidor > Puntos de restauración (crear, ver, restaurar y borrar).
 
+**Restaurar corta servicios.** Según lo que cambie, se reinician Samba (archivos abiertos desconectados) y OpenVPN (sesiones cortadas unos segundos) y se recarga el panel web. La confirmación lo dice antes de empezar. Después de restaurar, las carpetas compartidas y sus permisos quedan como dice la configuración recuperada; una carpeta creada después del punto no se borra, pero deja de compartirse.
+
 Desde la consola:
 
 ```bash

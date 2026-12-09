@@ -21,13 +21,40 @@ La terminal debe medir al menos **80 columnas por 24 filas**; si es más pequeñ
 |---|---|---|
 | 1 | Inicio | Lo que está pendiente (claves por vencer, cambios en archivos, cuenta de instalación abierta, red sin confirmar), cada cosa con su botón |
 | 2 | Usuarios | Lista con búsqueda (`/`). Alta de una persona, su ficha, acceso remoto, claves, cambio de área, eliminación y, para el área `sistemas`, su cuenta de administración (`adm-…`) |
-| 3 | Áreas y carpetas | Crear áreas, decidir si Dirección lee su carpeta, eliminar un área (sus archivos se archivan, no se borran) |
+| 3 | Áreas y carpetas | Crear áreas, decidir qué grupos entran a cada carpeta y si solo ven o editan, eliminar un área (sus archivos se archivan, no se borran) |
 | 4 | Vigilancia | Cambios en archivos importantes (Comparar ahora, revisar y aprobar) y quién entró y cuándo. Inicio muestra lo que encontró la última comparación (la diaria de la madrugada o la de Comparar ahora) |
 | 5 | Servidor | Acceso desde internet, correo de avisos, horario y feriados, certificado de la VPN, red, plazos de vencimiento, bloqueos (ver y levantar los de IP y cuentas de administración), integridad de archivos, puntos de restauración (crear, restaurar, quitar y ver el historial; ver `GUIA-RESTAURAR.md`) e instalación |
 
 En la ficha de una persona con acceso remoto, **Perfil VPN** muestra su archivo `.ovpn` con dos botones: **Copiar perfil** (lo envía al portapapeles de la terminal) y **Mostrar en consola** (lo imprime para seleccionarlo con el ratón). El mismo botón aparece al crear a la persona, al darle acceso remoto y al renovar su llave. Se pega en un archivo con extensión `.ovpn`. Si no se tiene la app: `sudo wv-vpn profile USUARIO --print` imprime el mismo perfil, y a mano se arma con `cat` (ver el informe técnico, 7.4).
 
 Teclas útiles: `Tab` pasa al botón siguiente, `Enter` lo pulsa, `Esc` vuelve un paso (también dentro de cada ajuste de Servidor), `Ctrl+P` abre la paleta para ir a cualquier pantalla o usuario escribiendo su nombre, `?` muestra la ayuda. En la ficha de una persona, las acciones delicadas (quitar el acceso remoto o el acceso, renovar el perfil VPN, eliminar al usuario y eliminar su cuenta de administración) están dentro de **Zona delicada**, que se despliega con Enter. En **Servidor**, la lista de la izquierda muestra el estado de cada ajuste; los textos largos de explicación van plegados en «Cómo funciona».
+
+## Pantalla «Áreas y carpetas»
+
+La lista muestra cada área, cuántas personas tiene y qué otros grupos entran a su carpeta.
+
+- **Nueva área:** pide solo el nombre. Al crearla entra su propio grupo y nadie más.
+- **Permisos** (o **Cambiar permisos** en la ficha de un área): abre una tabla con una fila por carpeta y una columna por grupo (`direccion` y las demás áreas). Cada casilla dice `—` (sin acceso), `Solo ver` o `Edita`; la del grupo propio dice `Dueña` y no se puede cambiar. La casilla ya elegida cambia con Enter o clic (un primer clic en otra casilla solo la elige). Debajo se lee qué carpetas ve alguien del grupo de esa columna, con los cambios todavía sin aplicar. **Aplicar…** muestra en palabras lo que va a cambiar y pide confirmación.
+- **Reponer carpetas:** deja carpetas, permisos y recursos compartidos como dice la configuración. No borra archivos.
+- **Eliminar área:** archiva sus archivos.
+
+Si se cambian varias carpetas de una vez, se aplican una por una y Samba se reinicia una vez por carpeta; la confirmación lo avisa.
+
+## Qué cambios reinician un servicio
+
+Antes de cualquiera de estos cambios, la app y los comandos avisan y esperan confirmación. Si no se confirma, no se toca nada. Conviene hacerlos en un horario tranquilo.
+
+| Cambio | Qué se reinicia | Qué se nota | Dónde se confirma |
+|---|---|---|---|
+| Crear o eliminar un área, cambiar sus permisos, **Reponer carpetas** (`area-add`, `area-set`, `area-del`, `shares-sync`) | Samba | Los archivos abiertos en las carpetas compartidas se desconectan | App: ventana de confirmación. Comando: pregunta `[s/N]` |
+| Cambiar la dirección del servidor (`wv-setip`), también si se deshace sola | Samba | Lo mismo, además del corte propio del cambio de IP | App: escribir `CAMBIAR RED`. Comando: pregunta `si/no` |
+| **Cambiar** o **Deshacer** el certificado de la VPN (`cert cambiar`, `cert deshacer`) | OpenVPN | Las sesiones VPN se cortan unos segundos | App y comando: escribir `CAMBIAR` o `DESHACER` |
+| Crear o eliminar una cuenta de administración (`admin-add`, `admin-del`), `webmin-sync` | Webmin (recarga) | El panel web no responde unos segundos; la sesión sigue, pero una terminal abierta en él puede cortarse | App: ventana de confirmación. Comando: pregunta `[s/N]` |
+| Restaurar un punto (`wv-restaurar restaurar`) | Samba y OpenVPN; Webmin se recarga | Archivos abiertos desconectados, VPN cortada unos segundos, panel web sin responder | App: escribir `RESTAURAR`. Comando: escribir `si` |
+| Cerrar la cuenta de instalación (`wv-install --cerrar-cuenta-inicial`) | Webmin (recarga) | El panel web no responde unos segundos | App: escribir `CERRAR`. Comando: pregunta `si/no` |
+| Volver a ejecutar etapas del instalador | Los servicios de las etapas elegidas (el instalador los nombra) | Según el servicio: archivos, VPN o panel web | Pregunta «¿Continuar?» con el aviso |
+
+Los demás cambios (personas, claves, correo, horario, accesos, integridad) no cortan nada.
 
 ## Cuenta de administración
 
@@ -78,6 +105,8 @@ sudo wv-vpn bloqueos                  # lista las IP y cuentas bloqueadas
 sudo wv-vpn desbloquear 203.0.113.7   # levanta el bloqueo de una IP (en todas sus jaulas)
 sudo wv-vpn desbloquear ana           # levanta el bloqueo de adm-ana
 ```
+
+**Un bloqueo puede seguir vivo aunque Fail2ban ya no lo recuerde.** Fail2ban bloquea poniendo una regla en el cortafuegos (`ufw`) y guarda el recuerdo solo en memoria. Si Fail2ban se reinicia, olvida el bloqueo pero la regla queda: la persona sigue recibiendo «Connection refused» y `fail2ban-client status` dice que no hay nadie bloqueado. `wv-vpn bloqueos` y la pantalla **Servidor → Bloqueos** también leen esas reglas (llevan el comentario «by Fail2Ban after N attempts against JAULA») y `desbloquear` las quita. Si aun así necesita hacerlo a mano: `sudo ufw status | grep -i fail2ban` y `sudo ufw delete reject from IP`.
 
 Dos casos que la app no puede resolver por sí sola:
 
