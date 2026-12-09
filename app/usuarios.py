@@ -76,10 +76,10 @@ def ficha(u):
         puede_admin = activa and remoto and p['role'] == K.ROL_ADMIN
         quien = f'{p.get("name", u)} ({u})'
         ui.pantalla('Usuarios · ' + u)
-        ui.panel(f'Área       {escape(p["role"])}\nCorreo     {escape(p.get("email", "-"))}\n'
-                 f'Estado     {"activa" if activa else "[red]sin acceso[/]"}\n'
-                 f'Remoto     {"desde " + p["ip"] if remoto else "no"}{" (siempre, por su área)" if fijo else ""}'
-                 + (f'\nAdmin      {escape(admin) + " · clave vence " + escape(p.get("admin_password_expires", "-")) if admin != "no" else "sin cuenta"}'
+        ui.panel(f'Área:     {escape(p["role"])}\nCorreo:   {escape(p.get("email", "-"))}\n'
+                 f'Estado:   {"activa" if activa else "sin acceso"}\n'
+                 f'Remoto:   {"desde " + p["ip"] if remoto else "no"}{" (siempre, por su área)" if fijo else ""}'
+                 + (f'\nAdmin:    {escape(admin) + " · clave vence " + escape(p.get("admin_password_expires", "-")) if admin != "no" else "sin cuenta"}'
                     if puede_admin else ''), titulo=escape(quien))
         if not activa:
             ui.con.print('Este usuario no puede entrar a la VPN ni a las carpetas.', style='yellow')

@@ -1,6 +1,5 @@
 """Áreas y carpetas: quién entra a cada carpeta y si solo ve o también edita."""
 from rich.markup import escape
-from rich.table import Table
 
 import constantes as K
 import datos as d
@@ -68,43 +67,39 @@ def nueva():
 
 
 def permisos(lista, carpeta=None):
-    """Tabla carpetas × grupos. Los cambios se acumulan y se aplican juntos."""
+    """Una carpeta y todos los grupos hacia abajo. Los cambios se acumulan y se aplican juntos."""
     if not lista:
         return ui.avisar('No hay áreas todavía.', 'yellow')
-    grupos = [K.FIJOS[1], *sorted(lista)]
-    tabla = {c: {g: x['acceso'].get(g, 'none') for g in grupos if g != c} for c, x in lista.items()}
-    nombres = {'none': '—', **K.NIVELES}
+    carpeta = carpeta or ui.menu('¿Qué carpeta?', [(c, c) for c in sorted(lista)], buscar=True)
+    if carpeta is None:
+        return
+    antes = lista[carpeta]['acceso']
+    tabla = {g: antes.get(g, 'none') for g in [K.FIJOS[1], *sorted(lista)] if g != carpeta}
+    nombres = {'none': 'Sin acceso', **K.NIVELES}
+    colores = {'none': 'sin', 'ro': 'ver', 'rw': 'edita'}
+    elegido = None
     while True:
-        cambios = {c: n for c, fila in sorted(tabla.items())
-                   if (n := {g: v for g, v in fila.items() if v != lista[c]['acceso'].get(g, 'none')})}
-        ui.pantalla('Permisos de carpetas')
-        ui.con.print('Filas: carpetas. Columnas: grupos. * = cambio sin aplicar.', style='dim')
-        t = Table('Carpeta', *grupos)
-        for c in sorted(tabla):
-            t.add_row(c, *['[dim]Dueña[/]' if c == g else nombres[tabla[c][g]] + ('[yellow]*[/]' if g in cambios.get(c, {}) else '')
-                           for g in grupos])
-        ui.con.print(t)
-        r = ui.menu('¿Qué quiere hacer?', [('c', 'Cambiar una casilla'), *([('a', 'Aplicar los cambios')] if cambios else [])],
-                    volver='‹ Volver (descarta lo no aplicado)' if cambios else '‹ Volver')
-        if r is None:
+        cambios = {g: v for g, v in tabla.items() if v != antes.get(g, 'none')}
+        cab, lineas = ui.columnas([(g, nombres[v] + (' *' if g in cambios else '')) for g, v in tabla.items()], ('Grupo', 'Acceso'))
+        ui.pantalla('Permisos · carpeta ' + carpeta)
+        ui.con.print(f'La carpeta es del área {carpeta}, que siempre edita. * = cambio sin aplicar.', style='dim', markup=False)
+        opciones = [(None, cab), *zip(tabla, lineas)]
+        if cambios:
+            opciones += [(None, ' '), ('+', 'Aplicar los cambios')]
+        g = ui.menu('Elija un grupo para cambiar su acceso', opciones, buscar=True, inicial=elegido,
+                    volver='‹ Volver (descarta lo no aplicado)' if cambios else '‹ Volver',
+                    colores={g: colores[v] for g, v in tabla.items()})
+        if g is None:
             return
-        if r == 'a':
-            ordenes = [('area-set', c, *[x for g, n in cs.items() for x in ('--grupo', g, '--nivel', n)]) for c, cs in cambios.items()]
-            texto = 'Cambian los permisos de: ' + ', '.join(cambios)
-            if len(ordenes) > 1:
-                texto += f'\nSon {len(ordenes)} carpetas: Samba se reinicia {len(ordenes)} veces, una por carpeta.'
-            if cambiar_area('Aplicar permisos', texto, ordenes):
+        if g == '+':        # ningún grupo puede llamarse así
+            orden = ('area-set', carpeta, *[x for g, n in cambios.items() for x in ('--grupo', g, '--nivel', n)])
+            if cambiar_area('Aplicar permisos', f'Cambian los permisos de la carpeta {carpeta}.', [orden]):
                 return
             continue
+        elegido = g
         try:
-            c = carpeta or ui.menu('¿Qué carpeta?', [(c, c) for c in sorted(tabla)])
-            if c is None:
-                continue
-            g = ui.menu(f'¿Qué grupo, en la carpeta {c}?', [(g, f'{g}  (ahora: {nombres[tabla[c][g]]})') for g in grupos if g != c])
-            if g is None:
-                continue
-            tabla[c][g] = ui.menu('Acceso', [('none', 'Sin acceso'), ('ro', K.NIVELES['ro']), ('rw', K.NIVELES['rw'])],
-                                  volver=None, inicial=tabla[c][g])
+            tabla[g] = ui.menu(f'Acceso de {g} a la carpeta {carpeta}', list(nombres.items()), volver=None,
+                               inicial=tabla[g], colores=colores)
         except ui.Atras:
             pass
 

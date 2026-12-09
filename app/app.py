@@ -66,7 +66,7 @@ def inicio():
             lista = pendientes()
         activas = [p for p in personas if p['estado'] == 'activo']
         ui.pantalla('Inicio')
-        ui.con.print(f'[b]{len(activas)}[/] usuarios activos · [b]{sum(p["ip_vpn"] != "-" for p in activas)}[/] con acceso remoto')
+        ui.con.print(f'[b bright_cyan]{len(activas)}[/] usuarios activos · [b bright_cyan]{sum(p["ip_vpn"] != "-" for p in activas)}[/] con acceso remoto')
         ui.panel('\n'.join(f'[{color}]•[/] {escape(texto)}' for color, texto, _, _ in lista) or '[green]Nada pendiente.[/]',
                  titulo='Pendiente', color='yellow' if lista else 'green')
         opciones = [*[(f'p{i}', '→ ' + x[2]) for i, x in enumerate(lista)],

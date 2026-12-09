@@ -6,17 +6,16 @@ import time
 import questionary
 from prompt_toolkit.application import run_in_terminal
 from prompt_toolkit.key_binding import KeyBindings, merge_key_bindings
-from prompt_toolkit.styles import Style
 from rich.console import Console
 from rich.markup import escape
 from rich.panel import Panel
+from rich.text import Text
 
 import constantes as K
 import datos as d
+import tema
 
 con = Console(highlight=False)
-ESTILO = Style([('qmark', 'fg:#5fb3d9 bold'), ('pointer', 'fg:#5fb3d9 bold'), ('highlighted', 'fg:#5fb3d9 bold'),
-                ('answer', 'fg:#7fbf7f'), ('instruction', 'fg:#7a8aa0')])
 AVISO_CIERRE = min(60, max(1, K.INACTIVIDAD // 4))
 _mensajes = []      # resultado de la última acción: se muestra arriba de la pantalla siguiente (la limpieza no lo borra)
 
@@ -32,14 +31,15 @@ class Inactivo(Exception):
 # ------------------------------------------------------------------ pantalla
 def pantalla(titulo=''):
     con.clear()
-    con.print('[b #5fb3d9]Watchtower Vault[/]' + (f'  ·  [b]{escape(titulo)}[/]' if titulo else ''))
-    con.rule(style='#273140')
+    con.print(f'[{tema.BARRA}] Watchtower Vault [/]' + (f'  [{tema.TITULO}]{escape(titulo)}[/]' if titulo else ''))
+    con.rule(style=tema.MARCO)
     for texto, estilo in _mensajes:
-        con.print(texto, style=estilo, markup=False)
+        marca = '[!] ' if 'red' in estilo or 'yellow' in estilo else '[OK] '
+        con.print(marca + texto, style=estilo, markup=False)
     _mensajes.clear()
 
 
-def avisar(texto, estilo='green'):
+def avisar(texto, estilo='bold green'):
     _mensajes.append((texto, estilo))
 
 
@@ -73,13 +73,16 @@ def preguntar(q):
         raise Atras
 
 
-def menu(pregunta, opciones, volver='‹ Volver', buscar=False, inicial=None):
-    """opciones: [(valor, rótulo)] o separadores (None, título). Devuelve el valor, o None si elige volver."""
+def menu(pregunta, opciones, volver='‹ Volver', buscar=False, inicial=None, colores=None):
+    """opciones: [(valor, rótulo)] o separadores (None, título). Devuelve el valor, o None si elige volver.
+    colores: {valor: color de tema} para filas de datos, cuyo rótulo no dice una acción."""
     elecciones = [questionary.Separator(r) if v is None else questionary.Choice(r, value=v) for v, r in opciones]
     if volver:
-        elecciones.append(questionary.Choice(volver, value='\0'))
-    q = questionary.select(pregunta, choices=elecciones, style=ESTILO, default=inicial, use_search_filter=buscar, use_jk_keys=not buscar,
+        elecciones += [questionary.Separator(' '), questionary.Choice(volver, value='\0')]
+    q = questionary.select(pregunta, choices=elecciones, style=tema.ESTILO, default=inicial, use_search_filter=buscar, use_jk_keys=not buscar,
                            instruction='(escriba para buscar)' if buscar else ' ')
+    tema.colorear(q, {c.title: (colores or {}).get(c.value) or tema.rol(c.title)
+                      for c in elecciones if not isinstance(c, questionary.Separator)})
     try:
         r = preguntar(q)
     except Atras:
@@ -94,7 +97,7 @@ def pedir_texto(rotulo, inicial='', validar=None, ayuda='', secreto=False):
     if ayuda:
         con.print(ayuda, style='dim', markup=False)
     tipo = questionary.password if secreto else questionary.text
-    return preguntar(tipo(rotulo, default=str(inicial), style=ESTILO,
+    return preguntar(tipo(rotulo, default=str(inicial), style=tema.ESTILO,
                           validate=lambda x: (validar(x.strip()) if validar else None) or True)).strip()
 
 
@@ -105,14 +108,14 @@ def si(pregunta, inicial=False):
 def confirmar(titulo, texto, escribir=None, aceptar='Sí, aplicar', persona=None):
     """True solo si se acepta. Con `escribir` hay que teclear esa palabra. Esc o dejarlo vacío cancela."""
     lineas = texto.split('\n')
-    if len(lineas) > con.height - 12:       # vista previa larga: se lee por páginas antes de decidir
+    if len(lineas) > con.height - 14:       # vista previa larga: se lee por páginas antes de decidir
         leer_texto(titulo, texto, salir='Continuar')
         texto = f'{lineas[0]}\n(el detalle se acaba de mostrar)'
     pantalla(titulo)
     if persona:
-        con.print(persona, style='bold', markup=False)
-    con.print(texto, markup=False)
-    con.print()
+        con.print(persona, style=tema.TITULO, markup=False)
+    color = {'peligro': 'red', 'cuidado': 'yellow'}.get(tema.rol(aceptar), tema.MARCO)     # el marco avisa lo delicado
+    con.print(Panel(Text(texto), border_style=color, expand=False, padding=(0, 1)))
     try:
         if escribir:
             return pedir_texto(f'Escriba «{escribir}» para {aceptar.lower()}',
@@ -198,5 +201,6 @@ def aplicar(herramienta, *args, stdin='', json_=True, aviso='Listo.'):
     return r
 
 
-def panel(texto, titulo='', color='#273140'):
-    con.print(Panel(texto, title=titulo or None, border_style=color, expand=False))
+def panel(texto, titulo='', color=tema.MARCO):
+    con.print(Panel(tema.ficha(texto), title=f'[{tema.TITULO}] {titulo} [/]' if titulo else None,
+                    border_style=color, expand=False, padding=(0, 2)))
