@@ -22,7 +22,7 @@ La terminal debe medir al menos **80 columnas por 24 filas**; si es más pequeñ
 | 1 | Inicio | Lo que está pendiente (claves por vencer, cambios en archivos, cuenta de instalación abierta, red sin confirmar), cada cosa con su botón |
 | 2 | Personas | Lista con búsqueda (`/`). Alta de una persona, su ficha, acceso remoto, claves, cambio de área, eliminación y, para el área `sistemas`, su cuenta de administración (`adm-…`) |
 | 3 | Áreas y carpetas | Crear áreas, decidir si Dirección lee su carpeta, eliminar un área (sus archivos se archivan, no se borran) |
-| 4 | Vigilancia | Cambios en archivos importantes (revisar y aprobar) y quién entró y cuándo |
+| 4 | Vigilancia | Cambios en archivos importantes (Comparar ahora, revisar y aprobar) y quién entró y cuándo. Inicio muestra lo que encontró la última comparación (la diaria de la madrugada o la de Comparar ahora) |
 | 5 | Servidor | Acceso desde internet, correo de avisos, horario y feriados, certificado de la VPN, red, plazos de vencimiento, bloqueos (ver y levantar los de IP y cuentas de administración), integridad de archivos, puntos de restauración (crear, restaurar, quitar y ver el historial; ver `GUIA-RESTAURAR.md`) e instalación |
 
 En la ficha de una persona con acceso remoto, **Perfil VPN** muestra su archivo `.ovpn` con dos botones: **Copiar perfil** (lo envía al portapapeles de la terminal) y **Mostrar en consola** (lo imprime para seleccionarlo con el ratón). El mismo botón aparece al crear a la persona, al darle acceso remoto y al renovar su llave. Se pega en un archivo con extensión `.ovpn`. Si no se tiene la app: `sudo wv-vpn profile USUARIO --print` imprime el mismo perfil, y a mano se arma con `cat` (ver el informe técnico, 7.4).
