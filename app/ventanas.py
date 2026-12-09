@@ -29,6 +29,17 @@ class Ventana(ModalScreen):
     def action_cerrar(self):
         self.dismiss(None)
 
+    def ajustar(self):
+        # el texto largo se desplaza dentro de la ventana; así los botones de abajo nunca quedan fuera de la pantalla
+        for cuerpo in self.query(VerticalScroll):
+            cuerpo.styles.max_height = max(3, min(20, self.size.height - 9))
+
+    def on_mount(self):
+        self.ajustar()
+
+    def on_resize(self):
+        self.ajustar()
+
 
 class Cargando(ModalScreen):
     """Bloquea toda la interfaz mientras la herramienta trabaja: se ve que la app no está congelada. No se cierra a mano."""
