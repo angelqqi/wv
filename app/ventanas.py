@@ -19,7 +19,8 @@ def boton(texto, accion, variante='default'):
 
 class Campo:
     """tipo: texto | opciones | marca | secreto | hora | fecha | numero.  `validar(valor)` devuelve un mensaje o None."""
-    def __init__(self, clave, etiqueta, valor='', tipo='texto', opciones=(), ayuda='', validar=None):
+    def __init__(self, clave, etiqueta, valor='', tipo='texto', opciones=(), ayuda='', validar=None, solo_si=None):
+        self.solo_si = solo_si   # (clave, valor): el campo queda bloqueado mientras ese otro campo no tenga ese valor
         self.clave, self.etiqueta, self.valor = clave, etiqueta, valor
         self.tipo, self.opciones, self.ayuda, self.validar = tipo, list(opciones), ayuda, validar
 
@@ -101,6 +102,19 @@ class Formulario(Ventana):
         for c in self.campos:
             self.query_one('#e-' + c.clave, Static).display = False   # el aviso del campo solo ocupa lugar si hay algo que decir
         self.query_one(f'#{self.campos[0].clave}').focus()
+        self.bloquear()
+
+    def bloquear(self):
+        actual = self.valores()
+        for c in self.campos:
+            if c.solo_si:
+                libre = actual.get(c.solo_si[0]) == c.solo_si[1]
+                self.query_one('#' + c.clave).disabled = not libre
+                self.query_one('#g-' + c.clave).set_class(not libre, 'bloqueado')
+
+    def on_select_changed(self, e):
+        e.stop()
+        self.bloquear()
 
     def on_descendant_focus(self, e):
         # el campo y su etiqueta se muestran juntos (si no, al saltar de campo la etiqueta quedaba fuera de la ventana)

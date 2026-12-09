@@ -21,12 +21,13 @@ Cada persona pertenece a **un solo** rol o área, y ese rol o área decide qué 
 
 1. `sudo wv-app` → **Áreas y carpetas** → **Nueva área**.
 2. Escribir el nombre: de 3 a 20 letras minúsculas o números, empezando por letra, sin tildes ni espacios (`rrhh`). No sirven `sistemas`, `direccion`, `remotos`, `admin`, `sudo`, `root`, ni los que empiezan con `adm`.
-3. Responder si **dirección puede leer** (sin modificar) la carpeta del área. Se puede cambiar después.
-4. Leer la vista previa y confirmar.
+3. Leer la vista previa y confirmar.
 
-**Samba se reinicia** al crear, cambiar o eliminar un área, y se cortan los archivos que estén abiertos en ese momento. Conviene hacerlo en un horario tranquilo.
+El área nueva solo la usa su propio grupo. Para que otros grupos entren, ver **Quién entra a cada carpeta**.
 
-Con comandos: `sudo wv-vpn area-add NOMBRE --direccion-reads yes` (o `no`).
+**Samba se reinicia** al crear, cambiar o eliminar un área, y se cortan los archivos que estén abiertos en ese momento. La app lo avisa antes de confirmar. Conviene hacerlo en un horario tranquilo.
+
+Con comandos: `sudo wv-vpn area-add NOMBRE`. Se puede dar acceso al crearla: `sudo wv-vpn area-add NOMBRE --grupo direccion --nivel ro`.
 
 ## Dar de alta a una persona en un área
 
@@ -54,9 +55,34 @@ Las personas de `sistemas` y `direccion` tienen VPN siempre: no se les puede qui
 
 La persona deja la carpeta anterior y entra en la nueva. Las sesiones abiertas conservan el acceso anterior hasta que se reconecten.
 
-## Permitir o quitar la lectura de dirección
+## Quién entra a cada carpeta
 
-**Áreas y carpetas** → **Permitir o quitar lectura de dirección** → elegir el área. Al permitirla, dirección lee todo lo que ya había en la carpeta y lo que se cree después, sin poder modificarlo. Al quitarla, deja de entrar.
+Cada carpeta tiene un **grupo dueño** (el área del mismo nombre), que siempre edita. A los demás grupos (`direccion` y las otras áreas) se les puede dar, carpeta por carpeta:
+
+| Nivel | Qué puede hacer |
+|---|---|
+| sin acceso | No entra, y no ve la carpeta en la lista del servidor |
+| **solo ver** (`ro`) | Abre y copia archivos. No crea, modifica ni borra |
+| **edita** (`rw`) | Crea, modifica y borra, igual que el grupo dueño |
+
+El permiso es del **grupo**, no de una persona: vale para todos los que estén en él. `sistemas` no recibe acceso a otras carpetas: sus administradores ya pueden llegar a los archivos con `sudo`.
+
+**En la app:** **Áreas y carpetas** → **Permisos**, cambiar las casillas, revisar abajo lo que vería cada grupo, **Aplicar…** y confirmar.
+
+**Con comandos:**
+
+```bash
+sudo wv-vpn area-set finanzas --grupo direccion --nivel ro                # direccion solo ve
+sudo wv-vpn area-set finanzas --grupo rrhh --nivel rw --grupo direccion --nivel none
+sudo wv-vpn area-set finanzas --grupo ventas --nivel ro --plan            # muestra qué cambiaría, sin tocar nada
+sudo wv-vpn areas                                                         # quién entra a cada carpeta
+```
+
+Vale para los archivos que ya había y para los que se creen después. Samba se reinicia al aplicar: quien tenga archivos abiertos se desconecta y vuelve a conectarse con los permisos nuevos.
+
+## Carpeta compartida entre varias áreas
+
+Se crea un área **sin personas** (por ejemplo `comun`) y se da `edita` o `solo ver` a los grupos que deban usarla. Cada persona sigue perteneciendo a una sola área.
 
 ## Eliminar un área y recuperar sus archivos
 
@@ -65,7 +91,8 @@ La persona deja la carpeta anterior y entra en la nueva. Las sesiones abiertas c
 - La carpeta se mueve a `/srv/samba/_archivo/NOMBRE-AAAAMMDD-HHMMSS`.
 - Solo el administrador (con `sudo`) puede verla. **No se ve en la red.**
 - Siguen ocupando espacio en el disco hasta que alguien los borre a mano. Incluir esa carpeta en los respaldos.
-- El menú muestra la ruta exacta antes de confirmar, y pide escribir el nombre del área.
+- La app muestra la ruta exacta antes de confirmar y pide escribir el nombre del área.
+- Los permisos que el grupo del área tenía sobre otras carpetas se quitan.
 - No se puede eliminar un área que todavía tiene personas, aunque estén deshabilitadas: primero hay que cambiarlas de área o eliminarlas.
 
 **Ver lo archivado** (como administrador, `adm-USUARIO`):
@@ -78,7 +105,7 @@ sudo du -sh /srv/samba/_archivo/*
 **Devolver los archivos a un área.** Se crea el área otra vez (con el mismo nombre u otro) y se copia el contenido:
 
 ```bash
-sudo wv-vpn area-add NOMBRE --direccion-reads no
+sudo wv-vpn area-add NOMBRE
 sudo cp -a /srv/samba/_archivo/NOMBRE-AAAAMMDD-HHMMSS/. /srv/samba/NOMBRE/
 sudo chown -R root:NOMBRE /srv/samba/NOMBRE
 sudo find /srv/samba/NOMBRE -type d -exec chmod 2770 {} +
@@ -94,9 +121,9 @@ Las personas del área ven los archivos en cuanto entran. La copia queda en el a
 sudo cp -a /srv/samba/_archivo/NOMBRE-AAAAMMDD-HHMMSS/. /ruta/de/destino/
 ```
 
-## Reparar carpetas y permisos
+## Reponer carpetas y permisos
 
-Si una carpeta de un área falta o tiene mal los permisos (la revisión lo indica), **Áreas y carpetas** → **Reparar carpetas y permisos**, o `sudo wv-vpn shares-sync`. Vuelve a crear lo que falte y reaplica los permisos. **No borra archivos.**
+Si una carpeta de un área falta o tiene mal los permisos (la revisión lo indica), **Áreas y carpetas** → **Reponer carpetas**, o `sudo wv-vpn shares-sync`. Vuelve a crear lo que falte, reaplica los permisos de la configuración y quita los que no estén en ella. **No borra archivos.** Reinicia Samba, por eso pide confirmación.
 
 ## Cambiar la dirección del servidor
 

@@ -66,7 +66,7 @@ install -d -m 700 "$ROOT/root/wv-vpn-out"
 ok "aplicada"
 
 paso "Carpetas de cada rol y area"
-"$SBIN/wv-vpn" shares-sync || fallo "no se pudieron preparar las carpetas compartidas"
+"$SBIN/wv-vpn" shares-sync --yes || fallo "no se pudieron preparar las carpetas compartidas"
 ok "listas"
 
 paso "Reglas de firewall de la VPN"

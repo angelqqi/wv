@@ -28,6 +28,7 @@ fi
 
 echo "Despues de esto $account no podra entrar por SSH ni por Webmin."
 echo "Seguira entrando en la consola del servidor (para emergencias)."
+echo "Webmin se recarga: el panel web no responde unos segundos y una terminal abierta en el puede cortarse."
 if [ -z "${WV_SI:-}" ]; then
   read -r -p "Cerrar $account? (si/no): " answer
   [ "$answer" = si ] || { echo "No se cambio nada."; exit 0; }

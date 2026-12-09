@@ -85,8 +85,10 @@ MASK = '255.255.255.0'
 NOLOGIN = '/usr/sbin/nologin'
 TAG = 'wv role='          # GECOS mark of managed accounts
 ADMIN_ROLE = 'sistemas'   # last active person with VPN in this role: risky ops need --force
-BOSS_ROLE = 'direccion'   # may be given read access to area folders
+BOSS_ROLE = 'direccion'   # may be given access to area folders
 FIXED_ROLES = (ADMIN_ROLE, BOSS_ROLE)  # created by the installer, always with VPN
+LEVELS = {'ro': 'solo ver', 'rw': 'edita'}   # access of another group to the folder of an area
+ACL_SET = {'ro': 'r-X', 'rw': 'rwX'}          # the same levels as setfacl writes them (X: x only on folders)
 REMOTE_BLOCK = 'remotos'  # common block of area people with remote access
 AREA_RESERVED = ('sistemas', 'direccion', 'remotos', 'admin', 'sudo', 'root', 'users', 'global', 'homes',
                  'printers', 'ipc', 'print')
@@ -232,10 +234,41 @@ def parse_config(text):
         why = area_name_error(name)
         if why:
             bad(f'área {name!r}: {why}')
-        need_keys(area, ('direccion_reads',), f'área {name}')
-        if not isinstance(area['direccion_reads'], bool):
-            bad(f'área {name}: "direccion_reads" debe ser true o false')
+        if isinstance(area, dict) and set(area) == {'direccion_reads'}:   # earlier format: read, never written again
+            if not isinstance(area['direccion_reads'], bool):
+                bad(f'área {name}: "direccion_reads" debe ser true o false')
+            area = data['areas'][name] = {'access': {BOSS_ROLE: 'ro'} if area['direccion_reads'] else {}}
+        need_keys(area, ('access',), f'área {name}')
+        if not isinstance(area['access'], dict):
+            bad(f'área {name}: "access" debe ser un objeto como {{"{BOSS_ROLE}": "ro"}}')
+        for group, level in area['access'].items():
+            if group not in grantees(data, name):
+                bad(f'área {name}: no se puede dar acceso a {group!r} (pueden recibirlo: {", ".join(grantees(data, name))})')
+            if level not in LEVELS:
+                bad(f'área {name}: el nivel de {group} debe ser "ro" (solo ver) o "rw" (edita)')
     return data
+
+
+def grantees(data, name):
+    """Groups that may be given access to the folder of area `name`. Its own group always edits; sistemas never appears:
+    its administrators already reach every file with sudo."""
+    return [BOSS_ROLE] + sorted(n for n in data['areas'] if n != name)
+
+
+def by_group(access):
+    """(group, level) pairs, direccion first."""
+    return sorted(access.items(), key=lambda x: (x[0] != BOSS_ROLE, x[0]))
+
+
+def access_text(access):
+    return ','.join(f'{g}:{level}' for g, level in by_group(access)) or '-'
+
+
+def folders_of(data, role):
+    """{folder: level} that a person of `role` reaches."""
+    out = {role: 'rw'}
+    out.update((n, a['access'][role]) for n, a in sorted(data['areas'].items()) if role in a['access'])
+    return out
 
 
 def blocks(data):
@@ -248,12 +281,12 @@ def blocks(data):
 
 
 def roles():
-    """{role: {'block', 'nets', 'ports', 'vpn' (always has VPN), 'direccion_reads' (areas only)}}"""
+    """{role: {'block', 'nets', 'ports', 'vpn' (always has VPN), 'access' (areas only)}}"""
     data = config()
     net = blocks(data)
     out = {n: dict(net[n], block=n, vpn=True) for n in FIXED_ROLES}
     for n, area in sorted(data['areas'].items()):
-        out[n] = dict(net[REMOTE_BLOCK], block=REMOTE_BLOCK, vpn=False, direccion_reads=area['direccion_reads'])
+        out[n] = dict(net[REMOTE_BLOCK], block=REMOTE_BLOCK, vpn=False, access=area['access'])
     return out
 
 
@@ -772,7 +805,7 @@ def aging_problems():
 # ---------- commands ----------
 def cmd_roles(a):
     for r, v in roles().items():
-        extra = '' if r in FIXED_ROLES else f" direccion={'reads' if v['direccion_reads'] else 'no'}"
+        extra = '' if r in FIXED_ROLES else f" access={access_text(v['access'])}"
         print(f"{r:22}group={r:22}block={nets_text(v['nets']):30}ports={','.join(v['ports']):19} "
               f"vpn={'always' if v['vpn'] else 'only with --vpn'}{extra}")
 
@@ -811,6 +844,8 @@ def cmd_show(a):
     if 'authorized_by' in rec:  # typed by hand in older records: kept as it was written
         print(f'authorized_by={rec["authorized_by"]}')
     print(f'admin={ADMIN_PREFIX + u if has_admin(u) else "no"}')
+    if r:
+        print(f'folders={access_text(folders_of(config(), role_of(u)))}')
     sh_db = shadow()
     print(f'vpn_password_expires={pw_expiry(sh_db.get(u))}')
     if has_admin(u):
@@ -1229,6 +1264,9 @@ def module_acls(name):
     return glob.glob(f'{WEBMIN_DIR}/{name}.acl') + glob.glob(f'{WEBMIN_DIR}/*/{name}.acl')
 
 
+WEBMIN_NOTE = 'Webmin se recarga: el panel web no responde unos segundos y una terminal abierta en él puede cortarse'
+
+
 def webmin_reload():
     # not `restart`: it would kill a wv-vpn started from the Webmin terminal
     sh(['systemctl', 'reload-or-restart', 'webmin'])
@@ -1284,7 +1322,7 @@ def cmd_webmin_sync(a):
     for name, diff in todo.items():
         for x in diff:
             print(f'{name}: {x}')
-    confirm(a, f'¿aplicar {WEBMIN_POLICY} a {", ".join(todo)}?')
+    confirm(a, f'¿aplicar {WEBMIN_POLICY} a {", ".join(todo)}? {WEBMIN_NOTE}')
     for name in todo:
         webmin_apply(name, policy)
         log(f'webmin-sync {name}')
@@ -1402,6 +1440,7 @@ def cmd_admin_add(a):
         die(f'el grupo {ADMIN_GROUP} no existe')
     key = read_pubkey(a.pubkey)
     policy = webmin_policy()  # stop early without the module list
+    confirm(a, f'¿crear {adm}? {WEBMIN_NOTE}')
     pw = gen_password()
     sshdir = f'{HOMES}/{adm}/.ssh'
     tx = Tx()
@@ -1451,7 +1490,7 @@ def cmd_admin_del(a):
         die('no puede eliminar la cuenta de administración que está usando')
     if admin_accounts() == [adm] and not a.force:
         die(f'{adm} es la última cuenta de administración; rechazado (--force solo si funciona la consola de {bg})')
-    confirm(a, f'¿eliminar a {adm} (cuenta de Linux, carpeta personal, llave SSH y usuario de Webmin)?')
+    confirm(a, f'¿eliminar a {adm} (cuenta de Linux, carpeta personal, llave SSH y usuario de Webmin)? {WEBMIN_NOTE}')
     sh(['usermod', '-L', adm])  # no new logins while it is removed
     webmin_del(adm)             # also ends its Webmin sessions
     sh(['pkill', '-KILL', '-u', adm], check=False)
@@ -2047,15 +2086,20 @@ def share_dir(name):
     return f'{SHARES}/{name}'
 
 
+def at_groups(groups):
+    return ' '.join(f'@{g}' for g in groups)
+
+
 def areas_conf(areas):
     out = ['# Written by wv-vpn from /etc/wv-vpn/roles.json: do not edit by hand (wv-vpn shares-sync).\n']
     for name, area in sorted(areas.items()):
         out += [f'\n[{name}]\n', f'   path = {share_dir(name)}\n']
-        if area['direccion_reads']:
-            out += [f'   valid users = @{name} @{BOSS_ROLE}\n', f'   read list = @{BOSS_ROLE}\n',
-                    f'   write list = @{name}\n']
-        else:
-            out += [f'   valid users = @{name}\n']
+        access = by_group(area['access'])
+        readers = [g for g, level in access if level == 'ro']
+        writers = [name] + [g for g, level in access if level == 'rw']
+        out += [f'   valid users = {at_groups([name] + [g for g, _ in access])}\n']
+        if readers:  # with only editors, "read only = no" already says it all
+            out += [f'   read list = {at_groups(readers)}\n', f'   write list = {at_groups(writers)}\n']
         out += ['   read only = no\n', '   create mask = 0660\n', '   directory mask = 2770\n']
     return ''.join(out)
 
@@ -2157,30 +2201,37 @@ def folder_steps(name):
     return steps
 
 
-def acl_commands(name, reads):
-    """Give or take away the reading access of direccion, for what exists and for what is created later."""
+def acl_commands(name, group, level):
+    """Give `group` the level ('ro', 'rw') or take its access away (None), for what exists and for what is created later."""
     path = share_dir(name)
-    if reads:
-        return [['setfacl', '-R', '-P', '-m', f'g:{BOSS_ROLE}:r-X', path],
-                ['find', path, '-type', 'd', '-exec', 'setfacl', '-d', '-m', f'g:{BOSS_ROLE}:r-X', '{}', '+']]
-    return [['setfacl', '-R', '-P', '-x', f'g:{BOSS_ROLE}', path],
-            ['find', path, '-type', 'd', '-exec', 'setfacl', '-d', '-x', f'g:{BOSS_ROLE}', '{}', '+']]
+    change = ['-m', f'g:{group}:{ACL_SET[level]}'] if level else ['-x', f'g:{group}']
+    return [['setfacl', '-R', '-P', *change, path],
+            ['find', path, '-type', 'd', '-exec', 'setfacl', '-d', *change, '{}', '+']]
 
 
-def acl_step(name, reads, undo=True):
+def acl_step(name, group, level, before, undo=True):
     def run(value):
-        for cmd in acl_commands(name, value):
+        for cmd in acl_commands(name, group, value):
             sh(cmd)
 
     def do():
         try:
-            run(reads)
+            run(level)
         except Exception:
             if undo:
-                run(not reads)  # a step that fails halfway has no undo registered
+                run(before)  # a step that fails halfway has no undo registered
             raise
 
-    return do, (lambda: run(not reads)) if undo else None
+    return do, (lambda: run(before)) if undo else None
+
+
+def acl_found(name):
+    """{group: {'access': perms, 'default': perms}} of the named group entries on the folder of an area."""
+    found = {}
+    out = sh(['getfacl', '-p', share_dir(name)], check=False)
+    for default, group, perms in re.findall(r'^(default:)?group:([^:\s]+):([rwx-]{3})', out, re.M):
+        found.setdefault(group, {})['default' if default else 'access'] = perms
+    return found
 
 
 RESTART_NOTE = 'Samba se reinicia: los archivos abiertos en este momento se desconectan'
@@ -2190,13 +2241,34 @@ def cmd_areas(a):
     users = managed_users()
     for name, area in sorted(config()['areas'].items()):
         members = [u for u in users if role_of(u) == name]
-        print(f"{name:22}members={len(members):<4}direccion={'reads' if area['direccion_reads'] else 'no':6}"
-              f"{' '.join(members)}".rstrip())
+        print(f"{name:22}members={len(members):<4}access={access_text(area['access']):30} {' '.join(members)}".rstrip())
 
 
 def need_area(data, name):
     if name not in data['areas']:
         die(f'no existe el área {name!r}; áreas: {", ".join(sorted(data["areas"])) or "ninguna"}')
+
+
+def asked_access(a, data, name):
+    """{group: 'none'|'ro'|'rw'} from the repeated --grupo / --nivel pairs."""
+    if len(a.grupo) != len(a.nivel):
+        die('cada --grupo lleva su --nivel (none, ro o rw)')
+    out = {}
+    for group, level in zip(a.grupo, a.nivel):
+        if group == name:
+            die(f'{group} es la dueña de la carpeta: siempre edita y no se puede quitar')
+        if group == ADMIN_ROLE:
+            die(f'{ADMIN_ROLE} no recibe acceso a carpetas de áreas: sus administradores ya llegan a los archivos con sudo')
+        if group not in grantees(data, name):
+            die(f'grupo desconocido {group!r}; pueden recibir acceso: {", ".join(grantees(data, name))}')
+        if group in out:
+            die(f'el grupo {group} está repetido')
+        out[group] = level
+    return out
+
+
+def level_text(group, level):
+    return f'{group}: {LEVELS.get(level, "sin acceso")}'
 
 
 def cmd_area_add(a):
@@ -2213,15 +2285,17 @@ def cmd_area_add(a):
     path = share_dir(name)
     if os.path.lexists(path):
         die(f'{path} ya existe; muévalo primero')
-    reads = a.direccion_reads == 'yes'
-    data['areas'][name] = {'direccion_reads': reads}
-    plan = [f'crear el área {name}', f'  grupo {name}', f'  carpeta {path}',
-            f'  {BOSS_ROLE} {"puede leerla (no escribir)" if reads else "no tiene acceso"}',
+    data['areas'][name] = {'access': {}}
+    access = {g: level for g, level in asked_access(a, data, name).items() if level != 'none'}
+    data['areas'][name]['access'] = access
+    plan = [f'crear el área {name}', f'  grupo {name} (edita su carpeta)', f'  carpeta {path}',
+            *(f'  {level_text(g, level)}' for g, level in by_group(access)),
+            *([] if access else ['  ningún otro grupo tiene acceso']),
             '  VPN: no (las personas de un área trabajan en la oficina salvo que se les dé acceso remoto)', f'  {RESTART_NOTE}']
     if not plan_or_confirm(a, plan, f'¿crear el área {name}?'):
         return
-    steps = folder_steps(name) + ([acl_step(name, True)] if reads else [])
-    apply_all(steps + [config_step(data), shares_step(data['areas'])], f'area-add {name} direccion_reads={reads}')
+    steps = folder_steps(name) + [acl_step(name, g, level, None) for g, level in by_group(access)]
+    apply_all(steps + [config_step(data), shares_step(data['areas'])], f'area-add {name} access={access_text(access)}')
     say(f'ok: área {name} creada')
 
 
@@ -2229,17 +2303,25 @@ def cmd_area_set(a):
     need_disk()
     data, name = config(), a.name
     need_area(data, name)
-    reads = a.direccion_reads == 'yes'
-    if data['areas'][name]['direccion_reads'] == reads:
-        die(f'{BOSS_ROLE} {"ya lee" if reads else "ya no tiene acceso a"} {name}')
-    data['areas'][name]['direccion_reads'] = reads
-    plan = [f'área {name}: {BOSS_ROLE} {"podrá leerla (archivos actuales y nuevos, sin escribir)" if reads else "pierde el acceso"}',
-            f'  {RESTART_NOTE}']
-    if not plan_or_confirm(a, plan, f'¿{plan[0]}?'):
+    access = data['areas'][name]['access']
+    changes = [(g, access.get(g), None if level == 'none' else level)
+               for g, level in by_group(asked_access(a, data, name))]
+    changes = [(g, before, level) for g, before, level in changes if before != level]
+    if not changes:
+        die(f'no hay nada que cambiar en {name}' if a.grupo else 'indique al menos un --grupo con su --nivel')
+    for g, _, level in changes:
+        if level:
+            access[g] = level
+        else:
+            access.pop(g)
+    plan = [f'área {name}: cambiar quién entra a su carpeta',
+            *(f'  {g}: {LEVELS.get(before, "sin acceso")} -> {LEVELS.get(level, "sin acceso")}' for g, before, level in changes),
+            '  vale para los archivos actuales y los nuevos', f'  {RESTART_NOTE}']
+    if not plan_or_confirm(a, plan, f'¿aplicar los permisos de {name}?'):
         return
-    apply_all([acl_step(name, reads), config_step(data), shares_step(data['areas'])],
-              f'area-set {name} direccion_reads={reads}')
-    say(f'ok: {plan[0]}')
+    apply_all([acl_step(name, g, level, before) for g, before, level in changes] + [config_step(data), shares_step(data['areas'])],
+              f'area-set {name} ' + ' '.join(f'{g}={level or "none"}' for g, _, level in changes))
+    say(f'ok: permisos de {name} cambiados ({", ".join(level_text(g, level) for g, _, level in changes)})')
 
 
 def cmd_area_del(a):
@@ -2252,7 +2334,9 @@ def cmd_area_del(a):
     path, base = share_dir(name), f'{SHARES}/{ARCHIVE}'
     dest = f'{base}/{name}-{time.strftime("%Y%m%d-%H%M%S")}'
     del data['areas'][name]
+    granted = [(n, x['access'].pop(name)) for n, x in sorted(data['areas'].items()) if name in x['access']]
     plan = [f'eliminar el área {name}', f'  los archivos NO se borran: {path} -> {dest}',
+            *([f'  el grupo {name} deja de entrar a: {", ".join(n for n, _ in granted)}'] if granted else []),
             '  allí solo el administrador (sudo) puede llegar a ellos; no se ven en la red',
             f'  se quitan el recurso compartido y el grupo {name}', f'  {RESTART_NOTE}']
     if not plan_or_confirm(a, plan, f'¿eliminar el área {name}?'):
@@ -2266,6 +2350,7 @@ def cmd_area_del(a):
         sh(['chmod', '00700', dest])  # five digits: a plain 700 would keep the setgid bit of a directory
 
     steps = [shares_step(data['areas']), config_step(data),
+             *(acl_step(n, name, None, level) for n, level in granted),  # while the group still exists
              (lambda: sh(['install', '-d', '-m', '700', '-o', 'root', '-g', 'root', base]), None)]
     if os.path.isdir(path):
         steps.append((lambda: sh(['mv', '-T', path, dest]), lambda: sh(['mv', '-T', dest, path])))
@@ -2279,16 +2364,20 @@ def cmd_area_del(a):
 
 
 def cmd_shares_sync(a):
-    """Rebuild groups, folders, permissions and share sections from roles.json. Never deletes."""
+    """Rebuild groups, folders, permissions and share sections from roles.json. Never deletes folders or files."""
     need_disk()
     data = config()
+    plan = ['reponer grupos, carpetas, permisos y recursos compartidos como dice la configuración de áreas',
+            '  no se borra ninguna carpeta ni archivo', f'  {RESTART_NOTE}']
+    if not plan_or_confirm(a, plan, '¿reponer las carpetas compartidas?'):
+        return
     steps = []
-    for name in FIXED_ROLES:
+    for name in list(FIXED_ROLES) + sorted(data['areas']):  # every group exists before any permission names it
         steps += folder_steps(name)
     for name, area in sorted(data['areas'].items()):
-        steps += folder_steps(name)
-        if area['direccion_reads']:
-            steps.append(acl_step(name, True, undo=False))
+        extra = set(acl_found(name)) - set(area['access']) if os.path.isdir(share_dir(name)) else set()
+        for g, level in [*by_group(area['access']), *((g, None) for g in sorted(extra))]:
+            steps.append(acl_step(name, g, level, None, undo=False))
     steps.append(shares_step(data['areas']))
     apply_all(steps, 'shares-sync')
     say('carpetas y recursos compartidos sincronizados')
@@ -2311,12 +2400,12 @@ def area_problems():
             # with an ACL the group bits show the mask, so rwx is still expected there
             bad.append(f'rol {name}: {path} debe ser root:{name} 2770 (shares-sync)')
         if name in data['areas']:
-            acl = sh(['getfacl', '-p', path], check=False)
-            has = all(re.search(rf'^{p}group:{BOSS_ROLE}:r-x', acl, re.M) for p in ('', 'default:'))
-            any_acl = re.search(rf'^(default:)?group:{BOSS_ROLE}:', acl, re.M)
-            reads = data['areas'][name]['direccion_reads']
-            if (reads and not has) or (not reads and any_acl):
-                bad.append(f'área {name}: los permisos de {BOSS_ROLE} sobre {path} no coinciden con su configuración')
+            access, found = data['areas'][name]['access'], acl_found(name)
+            for g in sorted(set(access) | set(found)):
+                perms = ACL_SET.get(access.get(g), '').lower()
+                if found.get(g) != ({'access': perms, 'default': perms} if perms else None):
+                    bad.append(f'área {name}: los permisos de {g} sobre {path} no coinciden con la configuración '
+                               f'({level_text(g, access.get(g))}) (shares-sync)')
     want = areas_conf(data['areas'])
     have = read(AREAS_CONF) if os.path.exists(AREAS_CONF) else ''
     if have != want:
@@ -2670,6 +2759,11 @@ def _kv(text):
     return d
 
 
+def _levels(text):
+    """'a:ro,b:rw' ('-' = none) -> {'a': 'ro', 'b': 'rw'}"""
+    return dict(x.split(':', 1) for x in text.split(',') if ':' in x)
+
+
 def _list_rows(text):
     keys = ('usuario', 'rol', 'ip_vpn', 'estado', 'samba', 'clave_vence', 'excepciones')
     rows = []
@@ -2705,7 +2799,7 @@ def json_data(a, text):
         for line in text.splitlines():
             f = line.split()
             if f:
-                out[f[0]] = {'direccion_lee': _kv(line).get('direccion') == 'reads',
+                out[f[0]] = {'acceso': _levels(_kv(line).get('access', '-')),
                              'miembros': [x for x in f[1:] if '=' not in x]}
         return {'areas': out}
     if cmd == 'show':
@@ -2715,6 +2809,7 @@ def json_data(a, text):
             if k in ('name', 'email', 'registered_by', 'authorized_by', 'created'):
                 d[k] = v
         d['puertos'] = [x for x in d.pop('ports', '').split(',') if x] if 'ports' in d else []
+        d['carpetas'] = _levels(d.pop('folders', '-'))
         return {'persona': d}
     if cmd == 'check':
         lines = text.splitlines()
@@ -2805,13 +2900,14 @@ def main():
     add('setip', cmd_setip, 'user', 'ip')
     add('fw', cmd_fw, 'action', 'user', 'port')
     add('areas', cmd_areas)
-    add('shares-sync', cmd_shares_sync)
+    add('shares-sync', cmd_shares_sync).add_argument('--plan', action='store_true', help='show what would change and stop')
     for p in (add('area-add', cmd_area_add, 'name'), add('area-set', cmd_area_set, 'name'),
               add('area-del', cmd_area_del, 'name')):
         p.add_argument('--plan', action='store_true', help='show what would change and stop')
         if p.prog.split()[-1] != 'area-del':
-            p.add_argument('--direccion-reads', required=True, choices=('yes', 'no'),
-                           help='may direccion read the folder of this area')
+            p.add_argument('--grupo', action='append', default=[], help='another group (direccion or an area); repeatable')
+            p.add_argument('--nivel', action='append', default=[], choices=('none', 'ro', 'rw'),
+                           help='level of the --grupo in the same position: none, ro (read only), rw (read and write)')
     a = ap.parse_args()
     if a.cmd == 'fw' and a.action not in ('add', 'del'):
         die('fw: la acción debe ser add|del  (wv-vpn fw add <usuario> 22/tcp)')

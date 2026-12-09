@@ -40,6 +40,9 @@ AYUDA = ('Teclas\n'
          '  • En una terminal ancha (100 columnas o más) se ve la lista y el detalle a la vez.')
 ROL_ADMIN = 'sistemas'  # el rol que puede tener cuenta de administración (adm-…); el mismo ADMIN_ROLE de wv-vpn
 FIJOS = (ROL_ADMIN, 'direccion')  # roles con acceso remoto siempre; el resto son áreas de la empresa
+NIVELES = {'ro': 'Solo ver', 'rw': 'Edita'}   # acceso de un grupo a la carpeta de otra área (LEVELS de wv-vpn)
+# el mismo aviso que WEBMIN_NOTE de wv-vpn: se repite antes de confirmar lo que recarga el panel web
+AVISO_WEBMIN = 'Webmin se recarga: el panel web no responde unos segundos y una terminal abierta en él puede cortarse.'
 USUARIO = re.compile(r'[a-z][a-z0-9]{2,19}')
 CORREO = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+')
 HORA = re.compile(r'([01]\d|2[0-3]):[0-5]\d')

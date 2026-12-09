@@ -256,11 +256,19 @@ if [ -n "$WV_SSH_CONN" ] && [ "$confirmables" = yes ]; then
   echo "Instalacion REMOTA (desde ${WV_SSH_CONN%% *}): los cambios que podrian cortar el acceso le pediran confirmacion"
   echo "desde una conexion nueva, y se deshacen solos si no llega."
 fi
+# en un servidor ya en uso, repetir etapas corta a quien este trabajando: se dice antes de preguntar
+reinicios=$(for n in "${selected[@]}"; do sed -nE 's/^ *systemctl restart (smbd|openvpn-server@server|webmin)\b.*/\1/p' "$(stage_file "$n")"; done | sort -u | tr '\n' ' ')
+reinicios=${reinicios% }
+aviso_reinicios=
+if [ -n "$reinicios" ]; then
+  aviso_reinicios="Se reiniciaran: $reinicios. Si el servidor ya esta en uso, se cortan los archivos abiertos, la VPN o el panel web."
+  printf '\n%s\n' "$aviso_reinicios"
+fi
 if [ -z "${WV_SI:-}" ]; then
   if [ -t 0 ] && [ -t 1 ] && [ -z "${WV_TEXTO:-}" ] && command -v whiptail >/dev/null; then
     # mismo aviso con cuadro; las etapas y los datos ya se muestran arriba
     whiptail --title "Watchtower Vault - instalacion" --yes-button Continuar --no-button Cancelar \
-      --yesno "Se ejecutaran ${#selected[@]} etapa(s): ${selected[*]}.\n\nLos datos y la lista de etapas estan en pantalla, arriba.\n\nContinuar?" 12 70 \
+      --yesno "Se ejecutaran ${#selected[@]} etapa(s): ${selected[*]}.\n\n$aviso_reinicios\n\nLos datos y la lista de etapas estan en pantalla, arriba.\n\nContinuar?" 15 70 \
       || { echo "No se cambio nada."; exit 0; }
   else
     read -r -p "Continuar? (si/no): " answer

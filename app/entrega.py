@@ -52,7 +52,7 @@ class Entrega(ModalScreen):
                     yield Static('\n1. Abrir la app de códigos\n2. Escanear el cuadro' +
                                  ('\n3. Anotar la clave' if self.datos else ''), classes='nota')
                 yield Static('')
-                yield Horizontal(boton('Ya lo entregué', 'listo', 'primary'), classes='fila')
+                yield Horizontal(boton('Aceptar', 'listo', 'primary'), classes='fila')
                 yield Static('')
                 yield Horizontal(boton('Mostrar en consola', 'consola'), classes='fila')
 

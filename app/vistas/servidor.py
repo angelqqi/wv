@@ -132,12 +132,12 @@ class Correo(Ajuste):
                 Campo('enabled', '¿Enviar avisos por correo?', tipo='marca', valor=c.get('enabled', False)),
                 Campo('preset', 'Servicio de correo', c.get('preset', 'google'), tipo='opciones',
                       opciones=[('google', 'Gmail'), ('other', 'Otro servidor (SMTP)')],
-                      ayuda='Gmail ya trae servidor y puerto. Con «Otro servidor» complete los tres campos siguientes.'),
+                      ayuda='Gmail ya trae servidor y puerto. Con «Otro servidor» se habilitan los tres campos siguientes.'),
                 Campo('user', 'Cuenta que envía', c.get('user', ''), ayuda='La dirección completa, por ejemplo avisos@gmail.com'),
-                Campo('host', 'Servidor SMTP (solo «Otro»)', c.get('host', '') if c.get('preset') == 'other' else '', ayuda='smtp.miempresa.cl'),
-                Campo('port', 'Puerto (solo «Otro»)', c.get('port', 587) if c.get('preset') == 'other' else 587, tipo='numero'),
-                Campo('security', 'Cifrado (solo «Otro»)', c.get('security', 'starttls'), tipo='opciones',
-                      opciones=[('starttls', 'STARTTLS (puerto 587)'), ('ssl', 'SSL/TLS (puerto 465)')]),
+                Campo('host', 'Servidor SMTP', c.get('host', '') if c.get('preset') == 'other' else '', ayuda='smtp.miempresa.cl', solo_si=('preset', 'other')),
+                Campo('port', 'Puerto', c.get('port', 587) if c.get('preset') == 'other' else 587, tipo='numero', solo_si=('preset', 'other')),
+                Campo('security', 'Cifrado', c.get('security', 'starttls'), tipo='opciones',
+                      opciones=[('starttls', 'STARTTLS (puerto 587)'), ('ssl', 'SSL/TLS (puerto 465)')], solo_si=('preset', 'other')),
                 Campo('recipients', 'Quién recibe los avisos', ', '.join(c.get('recipients', [])), ayuda='Varios correos separados por coma.')],
                 validar=validar, aceptar='Guardar'))
             if v:  # una sola llamada: la herramienta valida el conjunto y guarda todo o nada
@@ -278,7 +278,7 @@ class Certificado(Ajuste):
                                                   aceptar='Descartar')):
                 await self.cert_hacer('descartar')
         elif accion == 'cert-deshacer':
-            if await a.push_screen_wait(Confirmar('Deshacer el cambio', 'Se vuelve al certificado anterior y OpenVPN se reinicia (el nuevo se descarta).',
+            if await a.push_screen_wait(Confirmar('Deshacer el cambio', 'Se vuelve al certificado anterior y OpenVPN se reinicia: las sesiones VPN se cortan unos segundos (el nuevo se descarta).',
                                                   escribir='DESHACER', aceptar='Deshacer')):
                 await self.cert_hacer('deshacer')
         elif accion == 'cert-cerrar':
@@ -623,7 +623,8 @@ class Restaurar(Ajuste):
             return
         if await a.push_screen_wait(Confirmar(
                 'Restaurar la configuración',
-                f'{quien}\n\nSe reponen los archivos de configuración de ese momento sobre los actuales: lo que cambió después en ellos se pierde. '
+                f'{quien}\n\nSe reinician Samba y OpenVPN (los archivos abiertos y las conexiones VPN se cortan). {K.AVISO_WEBMIN}\n\n'
+                f'Se reponen los archivos de configuración de ese momento sobre los actuales: lo que cambió después en ellos se pierde. '
                 'Antes se guarda un punto nuevo para poder deshacerlo. No se tocan las personas ni sus claves.\n'
                 'Si se cambia la red, hágalo desde la consola del servidor: la conexión puede cortarse.', escribir='RESTAURAR', aceptar='Restaurar')):
             r = await a.aplicar('wv-restaurar', 'restaurar', x['id'])
@@ -675,7 +676,8 @@ class Instalacion(Ajuste):
             return a.notify('La cuenta de instalación ya está cerrada.')
         if not await a.push_screen_wait(Confirmar(
                 'Cerrar la cuenta de instalación',
-                f'«{cuenta}» dejará de entrar por SSH y por el panel web. Seguirá entrando en la consola del servidor, para emergencias.\n\n'
+                f'«{cuenta}» dejará de entrar por SSH y por el panel web. Seguirá entrando en la consola del servidor, para emergencias.\n\n' +
+                K.AVISO_WEBMIN + '\n\n'
                 'Antes de seguir, compruebe en otra conexión que su cuenta de administrador (adm-…) entra al servidor y al panel web. '
                 'Si algo falla al cerrar, la configuración anterior se restaura sola.', escribir='CERRAR', aceptar='Cerrar la cuenta')):
             return

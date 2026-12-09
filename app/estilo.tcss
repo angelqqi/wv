@@ -112,6 +112,11 @@ ModalScreen { align: center middle; background: $background 70%; }
 .caja { width: 66; max-width: 96%; height: auto; max-height: 92%; border: tall $primary; background: $surface; padding: 0 2; }
 .caja.peligro { border: tall $error; }
 .caja.ancha { width: 92%; }
+.caja.permisos { height: 92%; }
+.permisos .nota { height: auto; }
+.permisos #vista-caja { height: auto; max-height: 5; margin-top: 1; }
+.permisos .error { height: auto; }
+.-bajo .permisos #vista-caja { margin-top: 0; max-height: 4; }
 .titulo { text-style: bold; color: $primary; margin-bottom: 1; }
 .caja.peligro .titulo { color: $error; }
 .cuerpo { height: auto; max-height: 100%; }
@@ -119,7 +124,6 @@ ModalScreen { align: center middle; background: $background 70%; }
 .-bajo .titulo { margin-bottom: 0; }
 .-bajo .botones { margin-top: 0; }
 .campo-fila { height: auto; margin-top: 1; }
-.-bajo .campo-fila { margin-top: 0; }
 .campo-fila > Label.campo { width: 26; color: $text-muted; }
 .campo-fila > Input, .campo-fila > MaskedInput, .campo-fila > Select { width: 1fr; }
 .campo-fila > .marca { width: 1fr; height: 1; }
@@ -130,6 +134,8 @@ Switch.-on > .switch--slider { color: $success; background: $panel; }
 Switch:focus > .switch--slider { background: $primary 40%; }
 .campo-fila.apilado { layout: vertical; }
 .campo-fila.apilado > Label.campo { width: 100%; }
+.campo-fila.bloqueado > Label.campo { color: $text-disabled; }
+.campo-fila.bloqueado > Input, .campo-fila.bloqueado > Select { background: $surface; color: $text-disabled; opacity: 60%; }
 .error-campo { color: $error; height: auto; margin-left: 26; }
 Elegir OptionList { max-height: 14; border: none; background: transparent; }
 Cargando { align: center middle; background: $background 80%; }

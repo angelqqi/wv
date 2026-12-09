@@ -90,6 +90,8 @@ El instalador avanza solo y se detiene en dos casos:
 - **Pide reiniciar:** ejecutar `sudo reboot`, esperar un minuto, volver a entrar y ejecutar `sudo wv-install`.
 - **Pide confirmar:** abrir una **terminal nueva**, entrar al servidor y ejecutar `sudo wv-install --confirmar`. Hay **5 minutos**; si no se confirma, el cambio se deshace solo. Así se comprueba que el cambio no dejó a nadie fuera.
 
+Si se vuelve a ejecutar el instalador en un servidor que ya está en uso, antes de preguntar «¿Continuar?» nombra los servicios que se van a reiniciar (Samba, OpenVPN o el panel web): se cortan los archivos abiertos, la VPN o el panel unos instantes. Hágalo en un horario tranquilo.
+
 Cada vez que continúa, muestra las etapas que faltan y vuelve a preguntar si continuar (cuadro **Continuar / Cancelar**, o `si/no` en modo texto).
 
 | Orden | Qué pasa | Qué hacer |
@@ -137,7 +139,7 @@ La cuenta de instalación sigue entrando en la **consola del servidor** (pantall
 | `la configuracion de SSH tiene errores` o `SSH no queda limitado a los administradores` | La configuración nueva no pasó la validación | No se cambió nada. Ver `/var/log/wv-install.log` y repetir; si persiste, pedir ayuda |
 | `Webmin no volvio a arrancar` | El panel web no reinició con la configuración nueva | Se restauró sola; revisar con `sudo systemctl status webmin` antes de repetir |
 | `hay un cambio esperando confirmacion` | Una etapa anterior espera su confirmación | `sudo wv-install --confirmar` desde una conexión nueva |
-| `hay otra herramienta wv en ejecucion` | Otra orden de administración está trabajando | Esperar un minuto y repetir |
+| `hay otra herramienta wv en ejecucion` | Otra orden de administración está trabajando | Esperar un minuto y repetir. Solo las órdenes que cambian algo toman el turno; las lecturas (listas, `check`, `bloqueos`) ya no lo piden |
 
 **Si después de cerrar no se puede entrar como administrador.** No hace falta reinstalar:
 

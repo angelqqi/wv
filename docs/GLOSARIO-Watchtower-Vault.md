@@ -116,11 +116,15 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **Usuario invitado (guest)** — acceso sin cuenta. *(Deshabilitado.)*
 - **Permisos Unix (modo 2770)** — propietario y grupo con todo, otros sin nada, más setgid.
 - **setgid** — los archivos nuevos heredan el grupo de la carpeta.
-- **ACL (lista de control de acceso)** — permisos finos por usuario o grupo. *(Dirección con lectura en las áreas que lo permiten.)*
+- **ACL (lista de control de acceso)** — permisos finos por usuario o grupo. *(Con ellas un grupo entra a la carpeta de otro área como «solo ver» o «edita».)*
 - **ACL por defecto** — las ACL que heredan los archivos nuevos.
 - **`setfacl` / `getfacl`** — comandos para definir y ver ACL.
 - **nologin** — shell que impide el login interactivo. *(Usuarios de Samba y VPN.)*
 - **Área** — grupo de personas con su carpeta en `/srv/samba/<área>`. *(Una persona pertenece a una sola; la empresa crea las que necesita.)*
+- **Dueña de una carpeta** — el grupo del mismo nombre que el área; siempre edita.
+- **Solo ver** (`ro`) — el grupo abre y copia archivos, sin crear, modificar ni borrar.
+- **Edita** (`rw`) — el grupo crea, modifica y borra archivos.
+- **Servicio esencial** — Samba, OpenVPN o el panel web: si se reinician, quien los usa lo nota. Todo cambio que los reinicia avisa y pide confirmación.
 - **Disco de datos** — disco aparte montado en `/srv/samba`, para que los archivos de las áreas no llenen el del sistema. *(`GUIA-ESPACIO.md`.)*
 
 ## 6. VPN
@@ -206,6 +210,7 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **Módulos de Webmin** — secciones del panel. *(Cada administrador ve seis, definidos en una lista versionada.)*
 - **Inyección de comandos** — meter órdenes en un campo para ejecutarlas. *(Se evita con menús validados.)*
 - **ACL de Webmin** — define qué módulos ve cada usuario.
+- **`wv-run.sh`** — wrapper propio que ejecuta por SSH y registra en `COMMANDS.log`.
 - **`COMMANDS.log` / `LOG.md`** — bitácora de comandos y de decisiones.
 - **qrencode** — genera códigos QR. *(QR del OTP.)*
 - **OpenSSL** — herramienta de criptografía y certificados.

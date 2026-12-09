@@ -50,7 +50,7 @@ class Usuarios(Maestro):
             yield bloque('f-apagada', Static('Este usuario no puede entrar a la VPN ni a las carpetas.'),
                          fila('', ('Devolver acceso', 'habilitar', 'primary')), titulo='Sin acceso')
             # Todo lo delicado en un solo lugar, al final y cerrado: cada acción a la vista, sin pasar por un menú intermedio.
-            yield Collapsible(fila('', ('Quitar acceso remoto', 'remoto-quitar'), ('Quitar acceso', 'deshabilitar')),
+            yield Collapsible(fila('', ('Quitar acceso remoto', 'remoto-quitar'), ('Dar de baja', 'deshabilitar')),
                               fila('', ('Renovar perfil VPN', 'rotar'), ('Eliminar usuario', 'eliminar')),
                               Vertical(fila('', ('Eliminar la cuenta de administración', 'admin-eliminar')), id='del-admin'),
                               title='Zona delicada', collapsed=True, id='f-delicado')
@@ -218,7 +218,7 @@ class Usuarios(Maestro):
                 extra = ['--vpn', 'yes'] if p.get('vpn') == 'yes' and a.roles[nuevo]['vpn'] == 'con_opcion' else []
                 await a.cambiar(u, 'setrole', u, nuevo, *extra, quien=quien)
         elif accion in ('deshabilitar', 'habilitar'):
-            texto = ('No podrá entrar a la VPN ni a las carpetas. Sus archivos se conservan.' if accion == 'deshabilitar'
+            texto = ('Se da de baja: no podrá entrar a la VPN ni a las carpetas. Sus archivos se conservan y se puede revertir con «Devolver acceso».' if accion == 'deshabilitar'
                      else 'Vuelve a poder entrar a la VPN y a las carpetas.')
             if await a.push_screen_wait(Confirmar('Confirmar', texto, persona=quien)):
                 await a.cambiar(u, 'disable' if accion == 'deshabilitar' else 'enable', u, quien=quien)
@@ -253,7 +253,8 @@ class Usuarios(Maestro):
                 nota=f'Se crea {adm}: sudo, entrada por SSH con esa llave y usuario del panel web. Se entrega una clave que se muestra una sola vez.',
                 validar=lambda v: None if re.fullmatch(r'(ssh-ed25519|sk-ssh-ed25519@openssh\.com) \S+( .*)?', v['llave'])
                 else 'Pegue la línea completa de la llave pública (empieza con ssh-ed25519).', aceptar='Crear la cuenta'))
-            if not v:
+            if not v or not await a.push_screen_wait(Confirmar('Crear la cuenta de administración', f'Se crea {adm}.\n\n{K.AVISO_WEBMIN}',
+                                                               persona=quien, aceptar='Crear la cuenta')):
                 return
             # la herramienta lee la llave de un archivo: temporal privado (0600), que se borra al terminar
             with tempfile.NamedTemporaryFile('w', suffix='.pub', delete=False) as f:
@@ -267,7 +268,7 @@ class Usuarios(Maestro):
                 await a.cambiar(u, 'admin-passwd', u, quien=quien)
         elif accion == 'admin-eliminar':
             if await a.push_screen_wait(Confirmar(
-                    'Eliminar la cuenta de administración', f'Se borran {adm}, su carpeta, su llave SSH y su usuario del panel web. La cuenta diaria de {u} no cambia.',
+                    'Eliminar la cuenta de administración', f'Se borran {adm}, su carpeta, su llave SSH y su usuario del panel web. La cuenta diaria de {u} no cambia.\n\n{K.AVISO_WEBMIN}',
                     escribir=adm, aceptar='Eliminar la cuenta', persona=quien)):
                 await a.cambiar(u, 'admin-del', u, quien=quien, forzar=(
                     'Última cuenta de administración', 'Si sigue, el servidor se queda sin administradores: solo servirá la consola del servidor.', adm))
