@@ -25,6 +25,8 @@ La terminal debe medir al menos **80 columnas por 24 filas**; si es más pequeñ
 | 4 | Vigilancia | Cambios en archivos importantes (revisar y aprobar) y quién entró y cuándo |
 | 5 | Servidor | Acceso desde internet, correo de avisos, horario y feriados, certificado de la VPN, red, plazos de vencimiento, bloqueos (ver y levantar los de IP y cuentas de administración), integridad de archivos, puntos de restauración (crear, restaurar, quitar y ver el historial; ver `GUIA-RESTAURAR.md`) e instalación |
 
+En la ficha de una persona con acceso remoto, **Perfil VPN** muestra su archivo `.ovpn` con dos botones: **Copiar perfil** (lo envía al portapapeles de la terminal) y **Mostrar en consola** (lo imprime para seleccionarlo con el ratón). El mismo botón aparece al crear a la persona, al darle acceso remoto y al renovar su llave. Se pega en un archivo con extensión `.ovpn`. Si no se tiene la app: `sudo wv-vpn profile USUARIO --print` imprime el mismo perfil, y a mano se arma con `cat` (ver el informe técnico, 7.4).
+
 Teclas útiles: `Tab` pasa al botón siguiente, `Enter` lo pulsa, `Esc` vuelve, `?` muestra la ayuda.
 
 ## Cuenta de administración

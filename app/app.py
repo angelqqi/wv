@@ -20,7 +20,7 @@ from textual.widgets import ContentSwitcher, DataTable, Footer, Input, Static
 
 import datos as d
 from entrega import Entrega
-from ventanas import Campo, Confirmar, Elegir, Formulario, Texto, boton
+from ventanas import Campo, Cargando, Confirmar, Elegir, Formulario, Texto, boton
 
 PLAZO_RED = 5  # minutos que da wv-setip para confirmar antes de deshacer el cambio
 INACTIVIDAD = 600  # segundos sin tocar nada antes de cerrar la app
@@ -89,6 +89,7 @@ class Watchtower(App):
         self.internet, self.accesos, self.feriados, self.certificado, self.red, self.plazos, self.aide = {}, {}, {}, {}, {}, {}, {}
         self.instalacion, self.restaurar, self.bloqueos = {}, {}, {}
         self.ocupado = False
+        self.cargas, self.carga, self.carga_espera = 0, None, None   # pantalla de «Trabajando» (ver empezar_carga)
         self.ultimo_uso = time.monotonic()
 
     # ------------------------------------------------------------ estructura
@@ -248,7 +249,7 @@ class Watchtower(App):
         yield Static(id='ficha-nombre', classes='persona')
         yield Static(id='ficha-datos', classes='despues')
         yield bloque('f-remoto', Static(id='est-remoto'),
-                     bloque('remoto-si', fila('', ('Nueva clave VPN', 'clave-vpn'), ('Nuevo QR', 'otp'), ('Quitar acceso remoto', 'remoto-quitar'))),
+                     bloque('remoto-si', fila('', ('Nueva clave VPN', 'clave-vpn'), ('Nuevo QR', 'otp'), ('Perfil VPN', 'perfil'), ('Quitar acceso remoto', 'remoto-quitar'))),
                      bloque('remoto-no', fila('', ('Dar acceso remoto', 'remoto-dar'))), titulo='Acceso remoto')
         yield bloque('f-carpetas', Static('Clave para entrar a las carpetas compartidas.', classes='nota'),
                      fila('', ('Nueva clave', 'clave-samba')), titulo='Carpetas')
@@ -295,10 +296,39 @@ class Watchtower(App):
         self.run_worker(self.refrescar())
 
     # ------------------------------------------------------------ llamadas fuera del hilo de la interfaz
+    def empezar_carga(self):
+        """Cuenta una tarea en curso. Si dura más de 0,3 s sale la pantalla de carga que bloquea la interfaz (las rápidas no parpadean)."""
+        self.cargas += 1
+        if self.carga is None and self.carga_espera is None:
+            self.carga_espera = self.set_timer(0.3, self.mostrar_carga)
+
+    def terminar_carga(self):
+        self.cargas -= 1
+        if self.cargas <= 0:
+            self.cargas = 0
+            self.quitar_carga()
+
+    def mostrar_carga(self):
+        self.carga_espera = None
+        if self.cargas and self.carga is None:
+            self.carga = Cargando()
+            self.push_screen(self.carga)
+
+    def quitar_carga(self):
+        """Quita la pantalla de carga (y su espera). Antes de abrir un aviso hay que llamarla: si no, el aviso quedaría debajo."""
+        if self.carga_espera is not None:
+            self.carga_espera.stop()
+            self.carga_espera = None
+        if self.carga is not None:
+            if self.screen is self.carga:
+                self.carga.dismiss(None)
+            self.carga = None
+
     async def pedir(self, fn, *args, cambio=False, mostrar=True, **kw):
         """Ejecuta fn(*args) sin congelar la pantalla. Devuelve su resultado, o None tras mostrar el error."""
         self.ocupado = True
         self.barra('[b]Trabajando…[/]')
+        self.empezar_carga()
         error = None
         try:
             return await asyncio.to_thread(fn, *args, **kw)
@@ -306,9 +336,11 @@ class Watchtower(App):
             error = e
         finally:
             self.ocupado = False
+            self.terminar_carga()
             self.barra()
         if not mostrar:
             return error
+        self.quitar_carga()
         await self.push_screen_wait(Texto('No se hizo el cambio' if cambio else 'No se pudo leer', str(error)))
 
     def barra(self, estado=''):
@@ -316,6 +348,13 @@ class Watchtower(App):
         self.query_one('#barra', Static).update(f'[b]Watchtower Vault[/]  ·  {nombre}  [dim]{estado}[/]')
 
     async def refrescar(self):
+        self.empezar_carga()    # una sola pantalla de carga para todas las lecturas seguidas (sin parpadeos entre ellas)
+        try:
+            await self.leer_todo()
+        finally:
+            self.terminar_carga()
+
+    async def leer_todo(self):
         lista = await self.pedir(d.personas)
         if lista is None:
             return
@@ -632,8 +671,9 @@ class Watchtower(App):
 
     async def pintar_ficha(self):
         p = await self.pedir(d.persona, self.usuario)
-        if p is None:
-            return self.action_ir('personas')
+        if p is None:       # la persona ya no existe: se vuelve a leer la lista para que no siga apareciendo
+            self.action_ir('personas')
+            return await self.refrescar()
         self.persona_actual = p
         self.query_one('#ficha-nombre', Static).update(f'{escape(p.get("name", ""))} ({escape(self.usuario)})')
         self.query_one('#ficha-datos', Static).update(
@@ -739,6 +779,9 @@ class Watchtower(App):
                             'otp': ('otp-reset', 'Se crea un código QR nuevo. El del teléfono actual deja de servir.')}[accion]
             if await self.push_screen_wait(Confirmar('Confirmar', texto, persona=quien)):
                 await self.cambiar(u, orden, u)
+        elif accion == 'perfil':
+            # no cambia llaves ni claves: vuelve a armar el mismo perfil y lo ofrece para copiar
+            await self.cambiar(u, 'profile', u, quien=quien)
         elif accion == 'area-nueva':
             await self.area_formulario()
         elif accion == 'area-cambiar':
@@ -834,6 +877,8 @@ class Watchtower(App):
         if r is None:
             return None
         await self.entregar(usuario, r.get('secretos', {}))
+        if args[0] == 'del':
+            self.lista = [x for x in self.lista if x['usuario'] != usuario]
         await self.refrescar()
         return r
 
@@ -1041,12 +1086,14 @@ class Watchtower(App):
         if not secretos:
             return self.notify('Listo.')
         lineas = [f'{ETIQUETAS[k]}: {v}' for k, v in secretos.items() if k in ETIQUETAS]
+        perfil = secretos.get('perfil_vpn', '')
         qr = None
         if 'otp_url' in secretos:
             qr = await self.pedir(d.qr, secretos['otp_url'])
-        while await self.push_screen_wait(Entrega(usuario, lineas, qr)) == 'consola':
+        while await self.push_screen_wait(Entrega(usuario, lineas, qr, perfil)) == 'consola':
             with self.suspend():
-                print('\n'.join(lineas + ([f'Código del teléfono: {secretos["otp_url"]}'] if 'otp_url' in secretos else [])))
+                print('\n'.join(lineas + ([f'Código del teléfono: {secretos["otp_url"]}'] if 'otp_url' in secretos else [])
+                                + (['', f'--- {usuario}.ovpn ---', perfil.rstrip('\n'), '--- fin ---'] if perfil else [])))
                 input('\nEnter para volver a la app. ')
                 os.system('clear')
 
@@ -1187,9 +1234,13 @@ class Watchtower(App):
         if not areas:
             return await self.push_screen_wait(Texto('Nuevo usuario', 'No hay áreas ni roles definidos todavía.'))
 
+        usados = set(await self.pedir(d.nombres_usados) or [])  # el servidor guarda también los eliminados: sus nombres no se reutilizan
+
         def validar(v):
             if not USUARIO.fullmatch(v['usuario']):
                 return 'El usuario va en minúsculas y números, de 3 a 20 caracteres, y empieza con letra.'
+            if v['usuario'] in usados:
+                return f'«{v["usuario"]}» ya se usó (los nombres de usuarios eliminados no se reutilizan). Pruebe otro, p. ej. {v["usuario"]}2.'
             if not v['nombre']:
                 return 'Falta el nombre completo.'
             if not CORREO.fullmatch(v['correo']):
@@ -1201,8 +1252,9 @@ class Watchtower(App):
             validar=validar, aceptar='Crear'))
         if v:
             extra = ['--vpn', 'yes'] if v['remoto'] and self.roles[v['area']]['vpn'] == 'con_opcion' else []
-            await self.cambiar(v['usuario'], 'add', v['usuario'], '--role', v['area'], *extra,
-                               stdin=f'{v["nombre"]}\n{v["correo"]}\n')
+            if await self.cambiar(v['usuario'], 'add', v['usuario'], '--role', v['area'], *extra,
+                                  stdin=f'{v["nombre"]}\n{v["correo"]}\n') is None:
+                return      # la herramienta lo rechazó (p. ej. nombre ya usado): no hay ficha que abrir
             self.usuario = v['usuario']
             self.action_ir('ficha')
             await self.pintar_ficha()

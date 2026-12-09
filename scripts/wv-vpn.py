@@ -599,8 +599,8 @@ def revoke(kid):
         write(REVOKED, ''.join(f'{k}\n' for k in sorted(revoked_ids() | {kid})), 0o644)
 
 
-def make_profile(u):
-    dst = f'{OUT}/{u}.ovpn'
+def profile_text(u):
+    """The .ovpn of one person: template + the person's own tls-crypt-v2 key. Same text for file, screen and --print."""
     if not os.path.exists(TEMPLATE):
         raise RuntimeError(f'falta {TEMPLATE}')
     tpl = read(TEMPLATE)
@@ -609,10 +609,21 @@ def make_profile(u):
     key = f'{KEYDIR}/{u}.key'
     if not os.path.exists(key):
         raise RuntimeError(f'falta la llave de cliente de {u}: ejecute `key-rotate`')
+    return (f'# wv-vpn profile for {u}; login user={u}, pass+OTP typed at connect\n'
+            + tpl.rstrip('\n') + f'\n<tls-crypt-v2>\n{read(key).strip()}\n</tls-crypt-v2>\n')
+
+
+def make_profile(u):
+    dst = f'{OUT}/{u}.ovpn'
+    text = profile_text(u)
     mkdir(OUT)
-    write(dst, f'# wv-vpn profile for {u}; login user={u}, pass+OTP typed at connect\n'
-          + tpl.rstrip('\n') + f'\n<tls-crypt-v2>\n{read(key).strip()}\n</tls-crypt-v2>\n', 0o600)
+    write(dst, text, 0o600)
     return dst
+
+
+def offer_profile(u):
+    """With --json the profile travels in the envelope's `secretos` (shown once by the app); in text mode it is not printed."""
+    common.SECRETS['perfil_vpn'] = profile_text(u)
 
 
 def ufw_add(source, port, comment):
@@ -648,6 +659,7 @@ def vpn_grant(tx, u, ip):
     kid = make_key(u)
     write(f'{CCD}/{u}', f'ifconfig-push {ip} {MASK}\n', 0o644)
     make_profile(u)
+    offer_profile(u)
     return pw, url, kid
 
 
@@ -767,6 +779,11 @@ def cmd_roles(a):
 
 def cmd_names(a):
     print('\n'.join(managed_users()))
+
+
+def cmd_used_names(a):
+    """Every name ever registered (active or deleted); names are never reused. Names only, no personal data."""
+    print('\n'.join(sorted(registry())))
 
 
 def cmd_rolenames(a):
@@ -1094,6 +1111,7 @@ def cmd_key_rotate(a):
     kid = make_key(u)
     reg_set(u, key_id=kid)
     prof = make_profile(u)
+    offer_profile(u)
     log(f'key-rotate {u} revoked={old or "-"}')
     say(f'perfil nuevo: {prof} (el anterior se rechaza en su próxima conexión)')
     say('si la clave o el OTP también pudieron quedar expuestos: ejecute passwd y otp-reset')
@@ -1101,7 +1119,13 @@ def cmd_key_rotate(a):
 
 def cmd_profile(a):
     need_vpn(a.user)
-    say(f'perfil: {make_profile(a.user)}')
+    path = make_profile(a.user)
+    log(f'profile {a.user} ' + ('print' if a.print else 'file'))
+    if a.print:
+        sys.stdout.write(profile_text(a.user))   # only the profile: `wv-vpn profile u --print > u.ovpn`
+        return
+    offer_profile(a.user)
+    say(f'perfil: {path}')
 
 
 def smb_unlock(u):
@@ -2636,7 +2660,7 @@ def json_data(a, text):
     cmd = a.cmd
     if cmd == 'list':
         return {'personas': _list_rows(text)}
-    if cmd in ('names', 'rolenames'):
+    if cmd in ('names', 'rolenames', 'used-names'):
         return {'nombres': text.split()}
     if cmd == 'roles':
         out = {}
@@ -2717,6 +2741,7 @@ def main():
     add('list', cmd_list)
     add('names', cmd_names)
     add('rolenames', cmd_rolenames)
+    add('used-names', cmd_used_names)
     add('cert', cmd_cert, 'accion').add_argument('usuarios', nargs='*')
     add('check', cmd_check).add_argument(
         '--quick', action='store_true', help='file integrity: show the last comparison instead of comparing now')
@@ -2741,7 +2766,8 @@ def main():
     add('passwd', cmd_passwd, 'user')
     add('otp-reset', cmd_otp_reset, 'user')
     add('key-rotate', cmd_key_rotate, 'user')
-    add('profile', cmd_profile, 'user')
+    add('profile', cmd_profile, 'user').add_argument(
+        '--print', action='store_true', help='write the profile itself to stdout (nothing else), to save it with > file')
     add('admin-add', cmd_admin_add, 'user').add_argument(
         '--pubkey', required=True, help='file with the SSH public key of this person')
     add('admin-passwd', cmd_admin_passwd, 'user')

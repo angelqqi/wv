@@ -80,6 +80,11 @@ def personas():
     return leer('list')['datos']['personas']
 
 
+def nombres_usados():
+    """Nombres ya registrados alguna vez (vigentes o eliminados): no se reutilizan."""
+    return leer('used-names')['datos']['nombres']
+
+
 def persona(usuario):
     return leer('show', usuario)['datos']['persona']
 

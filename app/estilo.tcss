@@ -87,6 +87,10 @@ Formulario VerticalScroll, Confirmar VerticalScroll, Texto VerticalScroll { max-
 .-bajo .campo { margin-top: 0; }
 .-bajo .titulo { margin-bottom: 0; }
 Elegir OptionList { max-height: 14; border: none; background: transparent; }
+Cargando { align: center middle; background: $background 80%; }
+.cargando { width: 40; height: auto; border: tall $primary; background: $surface; padding: 1 2; }
+.cargando LoadingIndicator { height: 3; color: $primary; }
+.cargando .centro { width: 100%; content-align: center middle; }
 .caja .persona { margin-bottom: 1; }
 
 /* ---- entrega de claves ---- */

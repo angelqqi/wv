@@ -97,6 +97,8 @@ TI genera las claves y las entrega. La persona no las cambia.
 
 El perfil (`.ovpn`) y la imagen del QR quedan en el servidor, en `/root/wv-vpn-out`, accesibles solo para administradores.
 
+**El primer perfil no se baja por Webmin:** Webmin solo escucha dentro de la VPN, así que quien aún no tiene perfil no puede llegar a él. Para sacar el perfil del servidor, en la pantalla de entrega pulsar **Copiar perfil** y pegarlo en un archivo `USUARIO.ovpn` (si la terminal no acepta pegar, **Mostrar en consola** lo imprime para seleccionarlo con el ratón). Más tarde, desde la ficha: **Perfil VPN**. Sin la app, `sudo wv-vpn profile USUARIO --print` imprime el mismo perfil. Sin ninguna herramienta, como root en la consola del servidor: `{ cat /etc/openvpn/client-template.ovpn; echo '<tls-crypt-v2>'; cat /etc/openvpn/client-keys/USUARIO.key; echo '</tls-crypt-v2>'; } > USUARIO.ovpn`.
+
 La clave de la VPN vence al año. Antes de esa fecha TI genera una nueva (**Personas → la persona → Nueva clave VPN**) y la entrega del mismo modo. La fecha aparece en la ficha de cada persona.
 
 Si alguien olvida una clave o sospecha que otra persona la conoce, TI genera una nueva desde la misma ficha.

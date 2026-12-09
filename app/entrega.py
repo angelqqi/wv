@@ -21,15 +21,16 @@ def qr_texto(filas, margen=4):
 
 
 class Entrega(ModalScreen):
-    """Se muestra una sola vez. `datos`: líneas de texto (claves); `qr`: filas de módulos o None."""
+    """Se muestra una sola vez. `datos`: líneas de texto (claves); `qr`: filas de módulos o None;
+    `perfil`: texto del .ovpn (varias líneas: no cabe en una caja, se copia entero con un botón)."""
     BINDINGS = [Binding('escape', 'nada', show=False)]  # no se cierra sin querer
 
-    def __init__(self, persona, datos, qr=None):
+    def __init__(self, persona, datos, qr=None, perfil=''):
         super().__init__()
-        self.persona, self.datos, self.qr = persona, datos, qr
+        self.persona, self.datos, self.qr, self.perfil = persona, datos, qr, perfil
 
     def compose(self) -> ComposeResult:
-        yield Static(f' Entregar a {self.persona} · se muestra una sola vez', id='entrega-titulo')
+        yield Static(f' Entregar a {self.persona} · se muestra una sola vez' if self.datos or self.qr else f' Perfil VPN de {self.persona}', id='entrega-titulo')
         with Horizontal(id='entrega-cuerpo'):
             if self.qr:
                 yield Static(qr_texto(self.qr), id='qr')
@@ -43,6 +44,10 @@ class Entrega(ModalScreen):
                     # portapapeles de la terminal (OSC 52). Sin trucos: no hace falta seleccionar con el ratón.
                     yield Horizontal(Static(etiqueta + ':', markup=False, classes='dato etiqueta'), boton('Copiar', f'copiar-{i}'), classes='fila-clave')
                     yield Input(valor, id=f'clave-{i}', compact=True, select_on_focus=True, classes='clave')
+                if self.perfil:
+                    yield Static(f'Perfil VPN (.ovpn): {len(self.perfil.splitlines())} líneas', markup=False, classes='dato')
+                    yield Horizontal(boton('Copiar perfil', 'copiar-perfil'), classes='fila')
+                    yield Static('Pegarlo en un archivo con extensión .ovpn en el equipo de la persona.', classes='nota')
                 if self.qr:
                     yield Static('\n1. Abrir la app de códigos\n2. Escanear el cuadro' +
                                  ('\n3. Anotar la clave' if self.datos else ''), classes='nota')
@@ -56,6 +61,10 @@ class Entrega(ModalScreen):
 
     def on_button_pressed(self, e):
         e.stop()
+        if e.button.name == 'copiar-perfil':
+            self.app.copy_to_clipboard(self.perfil)
+            self.app.notify('Perfil copiado. Si no lo puede pegar, use «Mostrar en consola» y seleccione el texto.')
+            return
         if e.button.name.startswith('copiar-'):
             entrada = self.query_one('#clave-' + e.button.name[7:], Input)
             entrada.focus()

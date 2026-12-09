@@ -3,7 +3,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
-from textual.widgets import Button, Input, Label, OptionList, Select, Static
+from textual.widgets import Button, Input, Label, LoadingIndicator, OptionList, Select, Static
 from textual.widgets.option_list import Option
 
 
@@ -28,6 +28,15 @@ class Ventana(ModalScreen):
 
     def action_cerrar(self):
         self.dismiss(None)
+
+
+class Cargando(ModalScreen):
+    """Bloquea toda la interfaz mientras la herramienta trabaja: se ve que la app no está congelada. No se cierra a mano."""
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes='cargando'):
+            yield LoadingIndicator()
+            yield Label('Trabajando… espere, por favor.', classes='centro')
 
 
 class Formulario(Ventana):
