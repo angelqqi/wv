@@ -54,7 +54,7 @@ def restaurar():
 
 # ------------------------------------------------------------------ instalación
 def cerrar_cuenta():
-    cuenta = ui.leer(d.instalacion).get('cuenta_inicial')
+    cuenta = ui.leer(d.instalacion.fresco).get('cuenta_inicial')
     if not cuenta:
         return ui.avisar('La cuenta de instalación ya está cerrada.', 'yellow')
     if not ui.confirmar(

@@ -1,5 +1,6 @@
 """Entrega de claves, código QR y perfil VPN: se muestran una sola vez."""
 import base64
+import select
 import sys
 
 from rich.text import Text
@@ -41,7 +42,7 @@ def entregar(usuario, secretos):
             ui.con.print(f'Perfil VPN (.ovpn): {len(perfil.splitlines())} líneas. Pegarlo en un archivo con extensión .ovpn en el equipo de la persona.')
         if nota:
             ui.con.print(nota, style='green', markup=False)
-        opciones = [(f'c:{e}', f'Copiar {e.lower()}') for e in claves]
+        opciones = [(f'c:{e}', f'Copiar {e[0].lower()}{e[1:]}') for e in claves]
         opciones += [('qr', 'Ver código QR')] if otp else []
         opciones += [('perfil', 'Copiar perfil VPN')] if perfil else []
         opciones += [('fuera', 'Mostrar en consola'), ('fin', 'Aceptar')]
@@ -54,9 +55,9 @@ def entregar(usuario, secretos):
             if r == 'qr':
                 ui.con.clear()
                 try:
-                    ui.con.print(qr_texto(d.qr(otp)))
-                except d.Fallo as e:
-                    ui.con.print(f'{e}\n{otp}', markup=False, soft_wrap=True)
+                    ui.con.print(qr_texto(ui.leer(d.qr, otp)))
+                except (d.Fallo, d.Cancelado) as e:     # cancelar aquí no puede sacar de la entrega: se perderían las claves
+                    ui.con.print(f'{e if isinstance(e, d.Fallo) else "Dibujo cancelado."}\n{otp}', markup=False, soft_wrap=True)
                 ui.con.print('\n1. Abrir la app de códigos\n2. Escanear el cuadro' + ('\n3. Anotar la clave' if claves else ''))
                 ui.menu(' ', [], volver='‹ Volver')
             elif r == 'perfil':
@@ -77,6 +78,9 @@ def mostrar_fuera(usuario, claves, otp, perfil):
     try:
         print('\n'.join([f'{e}: {v}' for e, v in claves.items()] + ([f'Código del teléfono: {otp}'] if otp else [])
                         + (['', f'--- {usuario}.ovpn ---', perfil.rstrip('\n'), '--- fin ---'] if perfil else [])))
-        input('\nQuedará en el historial de esta terminal. Enter para volver a la app. ')
+        print('\nQuedará en el historial de esta terminal. Enter para volver a la app. ', end='', flush=True)
+        if not select.select([sys.stdin], [], [], K.INACTIVIDAD)[0]:
+            raise ui.Inactivo
+        sys.stdin.readline()
     finally:
         ui.con.set_alt_screen(True)

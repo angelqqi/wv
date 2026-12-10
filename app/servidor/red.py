@@ -8,7 +8,7 @@ import ui
 
 # ------------------------------------------------------------------ red
 def red():
-    r = d.red()
+    r = d.red.fresco()
     pendiente = r.get('pending', '')
 
     def confirmar():
@@ -26,7 +26,7 @@ def red():
         dns = ui.pedir_texto('DNS', r.get('dns', ''), ayuda='Varios separados por coma. Vacío = dejar el actual.')
         pc = ui.pedir_texto('PC de administración (opcional)', r.get('admin_pc', ''), ayuda='Su IP no se bloquea nunca. Vacío = ninguna.')
         datos = (direccion, router, dns.replace(' ', '') or '-', pc or '-')
-        lineas = ui.trabajar(d.comprobar_red, *datos)      # la herramienta rechaza lo peligroso sin cambiar nada
+        lineas = ui.leer(d.comprobar_red, *datos)      # la herramienta rechaza lo peligroso sin cambiar nada
         if ui.confirmar('Cambiar la red del servidor', '\n'.join(lineas) + f'\n\nLa conexión actual puede cortarse. Tendrá {K.PLAZO_RED} minutos '
                         'para entrar por la dirección nueva y confirmar; si no, vuelve la red anterior.', escribir='CAMBIAR RED', aceptar='Aplicar'):
             s = ui.aplicar('wv-setip', '--aplicar', *datos, json_=False)

@@ -71,15 +71,17 @@ def abrir(clave):
 def servidor():
     while True:
         filas = []
-        with ui.con.status('Leyendo…'):
+        with ui.con.status(ui.LEYENDO):
             for clave, nombre in K.AJUSTES:
                 try:
                     estado = PANELES[clave][1]()
                 except d.Fallo:
                     estado = 'no disponible'
                 filas.append((clave, (nombre, estado)))
-        ui.pantalla('Servidor')
-        r = elegir_fila('Elija un ajuste', filas, ('Ajuste', 'Estado'))
+        ui.pantalla('Servidor', datos=True)
+        r = elegir_fila('Elija un ajuste', filas, ('Ajuste', 'Estado'), recarga=True)
         if r is None:
             return
+        if r is ui.RECARGAR:
+            continue
         abrir(r)

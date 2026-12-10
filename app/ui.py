@@ -1,38 +1,30 @@
 """Piezas comunes de la app: pantalla, preguntas, confirmaciones y lectura/cambio de datos.
 Cada pantalla se dibuja entera (se limpia antes). Esc o Ctrl+C en una pregunta vuelve un paso sin cambiar nada."""
-import asyncio
-import time
-
 import questionary
-from prompt_toolkit.application import run_in_terminal
-from prompt_toolkit.key_binding import KeyBindings, merge_key_bindings
 from rich.console import Console
 from rich.markup import escape
 from rich.panel import Panel
 from rich.text import Text
 
-import constantes as K
+import cache
 import datos as d
 import tema
+from preguntas import RECARGAR, Atras, Inactivo, preguntar      # las pantallas los usan como ui.Atras, ui.RECARGAR...
 
 con = Console(highlight=False)
-AVISO_CIERRE = min(60, max(1, K.INACTIVIDAD // 4))
+LEYENDO = 'Leyendo… (Ctrl+C para cancelar)'
 _mensajes = []      # resultado de la última acción: se muestra arriba de la pantalla siguiente (la limpieza no lo borra)
 
 
-class Atras(Exception):
-    """Esc o Ctrl+C en una pregunta."""
-
-
-class Inactivo(Exception):
-    """Pasó el plazo sin tocar nada."""
-
-
 # ------------------------------------------------------------------ pantalla
-def pantalla(titulo=''):
+def pantalla(titulo='', datos=False):
+    """datos=True: la pantalla muestra lecturas y se puede actualizar; se dice de qué hora son."""
     con.clear()
     con.print(f'[{tema.BARRA}] Watchtower Vault [/]' + (f'  [{tema.TITULO}]{escape(titulo)}[/]' if titulo else ''))
     con.rule(style=tema.MARCO)
+    hora = cache.leido_a_las()
+    if datos and hora:
+        con.print(f'Leído a las {hora} · F5 o Ctrl+R actualiza', style='dim')
     for texto, estilo in _mensajes:
         marca = '[!] ' if 'red' in estilo or 'yellow' in estilo else '[OK] '
         con.print(marca + texto, style=estilo, markup=False)
@@ -44,51 +36,26 @@ def avisar(texto, estilo='bold green'):
 
 
 # ------------------------------------------------------------------ preguntas
-def preguntar(q):
-    """Hace la pregunta añadiendo Esc = volver y el cierre por inactividad."""
-    app = q.application
-    teclas = KeyBindings()
-    teclas.add('escape', eager=True)(lambda e: e.app.exit(exception=Atras()))
-    app.key_bindings = merge_key_bindings([app.key_bindings, teclas])
-    ultimo, avisado = [time.monotonic()], [False]
-
-    def tocado(_):
-        ultimo[0], avisado[0] = time.monotonic(), False
-    app.key_processor.before_key_press += tocado
-
-    async def vigilar():
-        while True:
-            await asyncio.sleep(1)
-            ocioso = time.monotonic() - ultimo[0]
-            if ocioso > K.INACTIVIDAD:
-                app.exit(exception=Inactivo())
-                return
-            if ocioso > K.INACTIVIDAD - AVISO_CIERRE and not avisado[0]:
-                avisado[0] = True
-                await run_in_terminal(lambda: print(f'La app se cerrará en {AVISO_CIERRE} segundos. Pulse una tecla para seguir.'))
-    app.pre_run_callables.append(lambda: app.create_background_task(vigilar()))
-    try:
-        return q.unsafe_ask()
-    except KeyboardInterrupt:
-        raise Atras
-
-
-def menu(pregunta, opciones, volver='‹ Volver', buscar=False, inicial=None, colores=None):
+def menu(pregunta, opciones, volver='‹ Volver', buscar=False, inicial=None, colores=None, recarga=False):
     """opciones: [(valor, rótulo)] o separadores (None, título). Devuelve el valor, o None si elige volver.
+    recarga=True: F5 o Ctrl+R olvidan lo leído y devuelven RECARGAR (la pantalla se vuelve a leer).
     colores: {valor: color de tema} para filas de datos, cuyo rótulo no dice una acción."""
     elecciones = [questionary.Separator(r) if v is None else questionary.Choice(r, value=v) for v, r in opciones]
     if volver:
         elecciones += [questionary.Separator(' '), questionary.Choice(volver, value='\0')]
     q = questionary.select(pregunta, choices=elecciones, style=tema.ESTILO, default=inicial, use_search_filter=buscar, use_jk_keys=not buscar,
-                           instruction='(escriba para buscar)' if buscar else ' ')
+                           instruction='(escriba para buscar)' if buscar else ' ',
+                           **({} if pregunta.strip() else {'qmark': ''}))     # sin pregunta, sin «?» suelto
     tema.colorear(q, {c.title: (colores or {}).get(c.value) or tema.rol(c.title)
                       for c in elecciones if not isinstance(c, questionary.Separator)})
     try:
-        r = preguntar(q)
+        r = preguntar(q, recarga)
     except Atras:
         if volver:      # en un menú con «Volver», Esc hace lo mismo
             return None
         raise
+    if r is RECARGAR:
+        cache.limpiar()
     return None if r == '\0' else r
 
 
@@ -156,8 +123,8 @@ def columnas(filas, titulos):
 
 # ------------------------------------------------------------------ datos
 def leer(fn, *args):
-    """Lectura con indicador. Si la herramienta falla, propaga d.Fallo."""
-    with con.status('Leyendo…'):
+    """Lectura con indicador, cancelable. Propaga d.Fallo si la herramienta falla y d.Cancelado con Ctrl+C."""
+    with con.status(LEYENDO):
         return fn(*args)
 
 

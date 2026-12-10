@@ -1,6 +1,7 @@
 """Ajustes: plazos de vencimiento y bloqueos."""
 from rich.markup import escape
 
+import cache
 import constantes as K
 import datos as d
 import ui
@@ -53,4 +54,4 @@ def bloqueos():
             ui.aplicar('wv-vpn', 'desbloquear', objetivo, aviso='Bloqueo levantado.')
 
     texto = escape('\n'.join(f'{q}  {quien}: {m}' for _, (q, quien, m) in filas)) or 'No hay direcciones ni cuentas bloqueadas.'
-    return texto, [('Desbloquear', desbloquear), ('Actualizar', lambda: None)] if filas else [('Actualizar', lambda: None)]
+    return texto, [('Desbloquear', desbloquear), ('Actualizar', cache.limpiar)] if filas else [('Actualizar', cache.limpiar)]

@@ -13,7 +13,7 @@ def cert_hacer(orden, *nombres, titulo='', forzar=None):
 
 
 def certificado():
-    c = d.certificado()
+    c = d.certificado.fresco()
     sig, ant = c['siguiente'], 'anterior_huella' in c
     estado = {'vigente': 'vigente', 'por_vencer': '[b yellow]por vencer[/]', 'vencido': '[b red]vencido[/]'}[c['certificado']]
     texto = f'Estado: {estado}\nVence: {c["vence"]} (en {c["dias_restantes"]} días)\nHuella: {c["huella"][:23]}...'

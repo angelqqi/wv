@@ -7,20 +7,22 @@ import ui
 def vigilancia():
     while True:
         cambios = ui.leer(d.revision)[0]
-        ui.pantalla('Vigilancia')
+        ui.pantalla('Vigilancia', datos=True)
         if cambios:
             ui.panel('\n'.join(cambios), titulo=f'{len(cambios)} aviso(s) sobre archivos importantes', color='yellow')
         else:
             ui.con.print('Sin cambios en archivos desde la última revisión.', style='green')
         r = ui.menu('¿Qué quiere hacer?', [*([('revisar', 'Revisar y aprobar los cambios')] if cambios else []),
-                                           ('comparar', 'Comparar ahora'), ('accesos', 'Ver accesos'), ('que', '¿Qué es esto?')])
+                                           ('comparar', 'Comparar ahora'), ('accesos', 'Ver accesos'), ('que', '¿Qué es esto?')], recarga=True)
         if r is None:
             return
+        if r is ui.RECARGAR:
+            continue
         try:
             if r == 'que':
                 ui.leer_texto('Integridad de archivos', K.QUE_ES)
             elif r == 'comparar':
-                ui.leer_texto('Comparación con la foto guardada', ui.trabajar(d.comparar)['salida'])
+                ui.leer_texto('Comparación con la foto guardada', ui.leer(d.comparar)['salida'])
             elif r == 'accesos':
                 accesos()
             else:

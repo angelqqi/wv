@@ -25,10 +25,12 @@ def usuarios():
         cab, lineas = ui.columnas(
             [(p['usuario'], p['rol'], 'Sí' if p['ip_vpn'] != '-' else 'No', 'Activa' if p['estado'] == 'activo' else 'Sin acceso', p['clave_vence'])
              for p in ps], ('Usuario', 'Área', 'Remoto', 'Estado', 'Clave vence'))
-        ui.pantalla('Usuarios')
-        r = ui.menu('Elija un usuario', [('+', '+ Nuevo usuario'), (None, cab), *[(p['usuario'], l) for p, l in zip(ps, lineas)]], buscar=True)
+        ui.pantalla('Usuarios', datos=True)
+        r = ui.menu('Elija un usuario', [('+', '+ Nuevo usuario'), (None, cab), *[(p['usuario'], l) for p, l in zip(ps, lineas)]], buscar=True, recarga=True)
         if r is None:
             return
+        if r is ui.RECARGAR:
+            continue
         try:
             if r == '+':
                 alta()
@@ -75,7 +77,7 @@ def ficha(u):
         admin = p.get('admin', 'no')
         puede_admin = activa and remoto and p['role'] == K.ROL_ADMIN
         quien = f'{p.get("name", u)} ({u})'
-        ui.pantalla('Usuarios · ' + u)
+        ui.pantalla('Usuarios · ' + u, datos=True)
         ui.panel(f'Área:     {escape(p["role"])}\nCorreo:   {escape(p.get("email", "-"))}\n'
                  f'Estado:   {"activa" if activa else "sin acceso"}\n'
                  f'Remoto:   {"desde " + p["ip"] if remoto else "no"}{" (siempre, por su área)" if fijo else ""}'
@@ -96,9 +98,11 @@ def ficha(u):
             ops += [('rotar', 'Renovar perfil VPN')] if remoto else []
             ops += [('deshabilitar', 'Dar de baja'), ('eliminar', 'Eliminar usuario')]
             ops += [('admin-eliminar', 'Eliminar la cuenta de administración')] if puede_admin and admin != 'no' else []
-        accion = ui.menu('¿Qué quiere hacer?', ops)
+        accion = ui.menu('¿Qué quiere hacer?', ops, recarga=True)
         if accion is None:
             return
+        if accion is ui.RECARGAR:
+            continue
         try:
             if hacer(accion, u, p, quien, roles) == 'eliminado':
                 return
@@ -108,6 +112,8 @@ def ficha(u):
 
 def hacer(accion, u, p, quien, roles):
     si_ = lambda texto, titulo='Confirmar': ui.confirmar(titulo, texto, persona=quien)
+    if (accion == 'eliminar' or accion.startswith('admin-')) and ui.leer(d.persona.fresco, u) != p:
+        return ui.avisar('Los datos de este usuario cambiaron: revise la ficha y repita.', 'yellow')
     if accion in ('clave-vpn', 'clave-samba', 'otp'):
         orden, texto = {'clave-vpn': ('passwd', 'Se crea una clave VPN nueva. La anterior deja de servir.'),
                         'clave-samba': ('smb-passwd', 'Se crea una clave nueva para las carpetas. La anterior deja de servir.'),

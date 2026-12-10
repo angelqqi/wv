@@ -2,7 +2,9 @@
 """Watchtower Vault: app de administración por menús (Rich + questionary) sobre las herramientas wv-*.
 Cada pantalla lee con --json y cada cambio lo hace la herramienta; aquí no se valida nada que ella ya valide.
 Se dibuja en la pantalla alternativa de la terminal: al salir, la terminal queda como estaba."""
+import fcntl
 import os
+import signal
 import sys
 import tempfile
 import time
@@ -10,6 +12,7 @@ import traceback
 
 from rich.markup import escape
 
+import cache
 import constantes as K
 import datos as d
 import servidor
@@ -61,24 +64,34 @@ def pendientes():
 
 def inicio():
     while True:
-        with ui.con.status('Leyendo…'):
-            personas = intentar(d.personas, [])
-            lista = pendientes()
+        # Inicio avisa de seguridad: lo suyo no se queda guardado más que VIGENCIA_INICIO
+        cache.caducar(K.VIGENCIA_INICIO, d.personas, d.revision, d.claves, d.certificado, d.instalacion, d.bloqueos, d.red)
+        try:
+            with ui.con.status(ui.LEYENDO):
+                personas, lista, leido = intentar(d.personas, []), pendientes(), True
+        except d.Cancelado:     # sin datos no se afirma nada: ni cifras ni «Nada pendiente»
+            personas, lista, leido = [], [], False
+            ui.avisar('Consulta cancelada.', 'yellow')
         activas = [p for p in personas if p['estado'] == 'activo']
-        ui.pantalla('Inicio')
-        ui.con.print(f'[b bright_cyan]{len(activas)}[/] usuarios activos · [b bright_cyan]{sum(p["ip_vpn"] != "-" for p in activas)}[/] con acceso remoto')
-        ui.panel('\n'.join(f'[{color}]•[/] {escape(texto)}' for color, texto, _, _ in lista) or '[green]Nada pendiente.[/]',
-                 titulo='Pendiente', color='yellow' if lista else 'green')
+        ui.pantalla('Inicio', datos=True)
+        if leido:
+            ui.con.print(f'[b bright_cyan]{len(activas)}[/] usuarios activos · [b bright_cyan]{sum(p["ip_vpn"] != "-" for p in activas)}[/] con acceso remoto')
+            ui.panel('\n'.join(f'[{color}]•[/] {escape(texto)}' for color, texto, _, _ in lista) or '[green]Nada pendiente.[/]',
+                     titulo='Pendiente', color='yellow' if lista else 'green')
+        else:
+            ui.panel('Sin leer. F5 o Ctrl+R para leer.', titulo='Pendiente', color='yellow')
         opciones = [*[(f'p{i}', '→ ' + x[2]) for i, x in enumerate(lista)],
                     ('u', 'Usuarios'), ('n', 'Nuevo usuario'), ('a', 'Áreas y carpetas'), ('v', 'Vigilancia'), ('s', 'Servidor'), ('?', 'Ayuda'), ('x', 'Salir')]
         try:
-            r = ui.menu('Menú principal', opciones, volver=None)
+            r = ui.menu('Menú principal', opciones, volver=None, recarga=True)
         except ui.Atras:        # Esc en el menú principal: salir solo si se confirma
             try:
                 if ui.si('¿Salir?'):
                     return
             except ui.Atras:
                 pass
+            continue
+        if r is ui.RECARGAR:
             continue
         if r == 'x':
             return
@@ -90,6 +103,8 @@ def inicio():
                  '?': lambda: ui.leer_texto('Ayuda', K.AYUDA)}[r]()
         except ui.Atras:
             pass
+        except d.Cancelado:
+            ui.avisar('Consulta cancelada.', 'yellow')
         except d.Fallo as e:
             ui.avisar(str(e), 'bold red')
         except (ui.Inactivo, d.Cerrado):
@@ -104,11 +119,32 @@ def inicio():
             ui.avisar(f'Error inesperado ({type(e).__name__}). Detalle en {ruta}', 'bold red')
 
 
+def candado():
+    """Deja una sola app abierta. El candado se suelta solo al terminar el proceso, aunque lo maten."""
+    try:
+        fd = os.open(K.CANDADO, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    except OSError as e:
+        sys.exit(f'ERROR: no se pudo abrir {K.CANDADO}: {e.strerror}')
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        quien = os.read(fd, 200).decode(errors='replace').strip()
+        sys.exit('ERROR: la app ya está abierta' + (f' por {quien}' if quien else ''))
+    usuario = os.environ.get('SUDO_USER') or os.environ.get('USER') or 'root'
+    os.ftruncate(fd, 0)
+    os.write(fd, f'{usuario} en {os.ttyname(0)} desde las {time.strftime("%H:%M")}'.encode())
+    return fd      # sin cerrar: cerrarlo soltaría el candado
+
+
 def main():
     if os.geteuid() != 0 and not os.environ.get('WV_SIN_ROOT'):     # WV_SIN_ROOT: solo para pruebas con herramientas falsas
         sys.exit('ERROR: ejecutar con sudo')
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         sys.exit('ERROR: se necesita una terminal')
+    candado()
+    # Ctrl+C vale dentro de una pregunta (ahí es una tecla y vuelve un paso) y durante una lectura, que cancela
+    # (llamadas.leer_con_plazo). Mientras se cambia algo o se muestran claves no hace nada.
+    signal.signal(signal.SIGINT, lambda *_: None)
     try:
         with ui.con.screen(hide_cursor=False):
             inicio()

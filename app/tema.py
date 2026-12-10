@@ -18,7 +18,7 @@ ESTILO = Style([
     ('answer', 'fg:ansigreen'), ('instruction', 'fg:ansigray'),
     ('separator', 'fg:ansibrightcyan bold'),      # encabezados de lista y divisiones
     ('crear', 'fg:ansibrightgreen'), ('cuidado', 'fg:ansiyellow'), ('peligro', 'fg:ansibrightred'),
-    ('volver', 'fg:ansibrightblack'), ('normal', ''),
+    ('volver', ''), ('normal', ''),
     ('edita', 'fg:ansibrightgreen'), ('ver', 'fg:ansibrightcyan'), ('sin', 'fg:ansibrightblack'),   # acceso a una carpeta
     ('elegida', 'noreverse nobold fg:ansiblack bg:ansicyan'),    # la opción bajo el cursor, igual para todas
     ('highlighted', ''), ('selected', ''),        # sin el vídeo inverso que questionary trae de fábrica

@@ -16,11 +16,13 @@ def areas():
         cab, lineas = ui.columnas(
             [(n, len(x['miembros']), ', '.join(f'{g} ({K.NIVELES[v].lower()})' for v in ('rw', 'ro') for g in entran(x['acceso'], v)) or 'nadie')
              for n, x in sorted(lista.items())], ('Área', 'Usuarios', 'Otros que entran'))
-        ui.pantalla('Áreas y carpetas')
+        ui.pantalla('Áreas y carpetas', datos=True)
         r = ui.menu('Elija', [('+', '+ Nueva área'), ('p', 'Permisos de carpetas'), ('s', 'Reponer carpetas'),
-                              (None, cab), *[('a:' + n, l) for n, l in zip(sorted(lista), lineas)]])
+                              (None, ' '), (None, cab), *[('a:' + n, l) for n, l in zip(sorted(lista), lineas)]], recarga=True)
         if r is None:
             return
+        if r is ui.RECARGAR:
+            continue
         try:
             if r == '+':
                 nueva()
@@ -40,14 +42,16 @@ def ficha(nombre):
         x = lista.get(nombre)
         if not x:
             return
-        ui.pantalla('Área ' + nombre)
+        ui.pantalla('Área ' + nombre, datos=True)
         ui.panel(f'Usuarios: {escape(", ".join(x["miembros"]) or "ninguno")}\n'
                  f'Editan su carpeta: {escape(", ".join([nombre, *entran(x["acceso"], "rw")]))}\n'
                  f'Solo la ven: {escape(", ".join(entran(x["acceso"], "ro")) or "nadie")}')
         ui.con.print('Eliminar un área guarda sus archivos en la carpeta de archivo; no se borran.', style='dim')
-        r = ui.menu('¿Qué quiere hacer?', [('p', 'Cambiar permisos'), ('e', 'Eliminar área')])
+        r = ui.menu('¿Qué quiere hacer?', [('p', 'Cambiar permisos'), ('e', 'Eliminar área')], recarga=True)
         if r is None:
             return
+        if r is ui.RECARGAR:
+            continue
         try:
             if r == 'p':
                 permisos(lista, nombre)
