@@ -49,7 +49,7 @@ def bloqueos():
             return
         tipo, objetivo = r
         texto = ('Quien use esa dirección podrá volver a intentar entrar. Si era un ataque, volverá a bloquearse al fallar.' if tipo == 'ip'
-                 else 'La cuenta podrá entrar de inmediato con su clave actual. Si la persona la olvidó, cree una clave nueva en su ficha.')
+                 else 'La cuenta podrá entrar de inmediato con su clave actual. Si el usuario la olvidó, cree una clave nueva en su ficha.')
         if ui.confirmar('Levantar el bloqueo', f'{objetivo}\n\n{texto}', aceptar='Desbloquear'):
             ui.aplicar('wv-vpn', 'desbloquear', objetivo, aviso='Bloqueo levantado.')
 

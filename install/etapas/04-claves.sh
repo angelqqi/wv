@@ -59,7 +59,7 @@ caducidad() {
   paso "Caducidad de claves y permisos por defecto"
   instalar_programa 750 "$C/pw-aging.sh" /usr/local/sbin/wv-pw-aging
   instalar_programa 750 "$C/pw-policy.py" /usr/local/sbin/wv-pw-policy
-  # si ya existe, lo cambio la persona que administra: no se pisa
+  # si ya existe, lo cambio quien administra: no se pisa
   [ -e "$ROOT/etc/wv-vpn/passwords.json" ] || install -D -m 640 "$C/passwords/passwords.json" "$ROOT/etc/wv-vpn/passwords.json"
   WV_PW_POLICY=$ROOT/usr/local/sbin/wv-pw-policy WV_PW_JSON=$ROOT/etc/wv-vpn/passwords.json \
     bash "$ROOT/usr/local/sbin/wv-pw-aging" || fallo "no se aplico la caducidad de claves (ver el mensaje anterior)"

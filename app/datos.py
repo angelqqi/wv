@@ -1,6 +1,6 @@
 """Capa de datos de la app: qué se lee y qué se cambia en las herramientas wv-* (cómo se llaman: llamadas.py).
 Todo lo que valida, protege o registra pertenece a las herramientas; aquí solo se llama y se lee.
- - los datos de personas van por stdin, nunca por argv
+ - los datos de usuarios van por stdin, nunca por argv
  - lo leído se guarda (cache.py) y un cambio lo olvida todo
 """
 import os

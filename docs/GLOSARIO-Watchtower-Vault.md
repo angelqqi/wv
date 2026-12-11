@@ -120,7 +120,7 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **ACL por defecto** — las ACL que heredan los archivos nuevos.
 - **`setfacl` / `getfacl`** — comandos para definir y ver ACL.
 - **nologin** — shell que impide el login interactivo. *(Usuarios de Samba y VPN.)*
-- **Área** — grupo de personas con su carpeta en `/srv/samba/<área>`. *(Una persona pertenece a una sola; la empresa crea las que necesita.)*
+- **Área** — grupo de usuarios con su carpeta en `/srv/samba/<área>`. *(Un usuario pertenece a una sola; la empresa crea las que necesita.)*
 - **Dueña de una carpeta** — el grupo del mismo nombre que el área; siempre edita.
 - **Solo ver** (`ro`) — el grupo abre y copia archivos, sin crear, modificar ni borrar.
 - **Edita** (`rw`) — el grupo crea, modifica y borra archivos.
@@ -136,7 +136,7 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **OpenVPN** — software VPN de código abierto, 1194/udp.
 - **TLS 1.3** — protocolo de cifrado de transporte más reciente.
 - **AES-256-GCM** — cifrado simétrico fuerte con integridad.
-- **tls-crypt-v2** — cifra y autentica el handshake con una llave propia de cada persona, que se puede revocar sin afectar a las demás. *(Un archivo por perfil `.ovpn`.)*
+- **tls-crypt-v2** — cifra y autentica el handshake con una llave propia de cada usuario, que se puede revocar sin afectar a los demás. *(Un archivo por perfil `.ovpn`.)*
 - **Handshake** — negociación inicial de una conexión segura.
 - **Certificado autofirmado** — certificado sin CA. *(Se fija su huella en el cliente.)*
 - **Huella (fingerprint)** — resumen único de un certificado. *(`peer-fingerprint`.)*
@@ -152,9 +152,9 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **`AUTH_FAILED`** — respuesta del servidor ante credenciales inválidas.
 - **Bloque de direcciones** — rango de IP reservado por rol; define a qué puertos llega. *(`roles.json`.)*
 - **Rol VPN (`sistemas`, `direccion`, acceso remoto de un área)** — cada uno tiene su bloque de direcciones y sus reglas de firewall.
-- **`wv-vpn`** — herramienta propia para administrar personas, áreas, claves, perfiles y cuentas `adm-`, y revisar el servidor (`check`). *(`scripts/wv-vpn.py`.)*
+- **`wv-vpn`** — herramienta propia para administrar usuarios, áreas, claves, perfiles y cuentas `adm-`, y revisar el servidor (`check`). *(`scripts/wv-vpn.py`.)*
 - **Protección contra el autobloqueo** — la herramienta se niega a dejar al servidor sin administradores y pide una segunda confirmación.
-- **Acceso remoto** — permiso, persona por persona, para usar la VPN fuera de la oficina; solo llega a las carpetas compartidas. *(Bloque común `remotos`.)*
+- **Acceso remoto** — permiso, usuario por usuario, para usar la VPN fuera de la oficina; solo llega a las carpetas compartidas. *(Bloque común `remotos`.)*
 
 ## 7. Autenticación y contraseñas
 
@@ -202,7 +202,7 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **sysctl** — parámetros del kernel. *(Sin reenvío, filtro de ruta, punteros ocultos, JIT de BPF endurecido.)*
 - **Rotación de logs (logrotate)** — archiva y comprime registros viejos. *(`/var/log/wv-vpn.log`.)*
 - **Fuera de horario** — ingreso que no cae de lunes a viernes entre 08:00 y 19:00 ni en un feriado de la lista. *(`wv-access`.)*
-- **Punto de restauración** — copia de la configuración del servidor (no de las personas) que se puede reponer. *(`wv-restaurar`; `GUIA-RESTAURAR.md`.)*
+- **Punto de restauración** — copia de la configuración del servidor (no de los usuarios) que se puede reponer. *(`wv-restaurar`; `GUIA-RESTAURAR.md`.)*
 
 ## 9. Herramientas y programas
 

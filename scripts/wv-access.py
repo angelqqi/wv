@@ -61,8 +61,8 @@ MESSAGE_DEFAULTS = {
                               'sudo wv-app > Servidor > Certificado de la VPN (o la guía de renovación).']},
     'claves_vencen': {'asunto': '[{host}] Claves por vencer',
                       'cuerpo': ['Claves que vencen pronto o ya vencieron (usuario, tipo, fecha, días restantes):', '', '{lista}', '',
-                                 'Avisa a la persona y entrégale una clave nueva antes de la fecha. Este aviso se repite cada semana',
-                                 'mientras la clave no se renueve: sudo wv-app > Personas.']},
+                                 'Avisa al usuario y entrégale una clave nueva antes de la fecha. Este aviso se repite cada semana',
+                                 'mientras la clave no se renueve: sudo wv-app > Usuarios.']},
     'prueba_correo': {'asunto': '[{host}] Prueba de correo', 'cuerpo': ['Prueba de Watchtower Vault, {fecha}.']},
     'pie': {'cuerpo': ['Generado: {fecha}']}}
 MESSAGES = MESSAGE_DEFAULTS             # replaced by scan() / test-mail with the file's content

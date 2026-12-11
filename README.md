@@ -27,7 +27,7 @@ Siga la [guía de instalación y configuración](docs/GUIA-INSTALACION.md) hasta
 
 ## Después de instalar
 
-1. [Usar la app](docs/GUIA-APP.md) (`sudo wv-app`): personas, áreas, avisos y ajustes.
+1. [Usar la app](docs/GUIA-APP.md) (`sudo wv-app`): usuarios, áreas, avisos y ajustes.
 2. Guías de apoyo: [áreas y carpetas](docs/GUIA-AREAS-Y-CARPETAS.md), [puntos de restauración](docs/GUIA-RESTAURAR.md), [espacio en disco](docs/GUIA-ESPACIO.md), [integridad con AIDE](docs/GUIA-AIDE.md), [acceso desde internet](docs/GUIA-ACCESO-INTERNET.md), [renovar el certificado de la VPN](docs/GUIA-RENOVAR-CERTIFICADO-VPN.md) y el [glosario](docs/GLOSARIO-Watchtower-Vault.md).
 
 ## Licencia

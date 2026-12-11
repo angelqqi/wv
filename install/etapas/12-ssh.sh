@@ -59,7 +59,7 @@ siguientes_pasos() {
   printf '\n   FALTA, y lo hace usted:\n'
   printf '   1. En el PC de quien administrara, crear su llave:  ssh-keygen -t ed25519\n'
   printf '   2. En el servidor:  sudo wv-app\n'
-  printf '      Personas > Nueva persona (area sistemas, con VPN); abrir su ficha y\n'
+  printf '      Usuarios > Nuevo usuario (area sistemas, con VPN); abrir su ficha y\n'
   printf '      "Crear cuenta de administracion", pegando la llave publica (archivo .pub).\n'
   printf '   3. Desde ese PC, en la red local:  ssh adm-USUARIO@%s\n' "$ip"
   printf '   4. En esa sesion, cierre la cuenta inicial:  sudo wv-app  (Servidor > Instalacion)\n'

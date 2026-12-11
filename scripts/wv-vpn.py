@@ -340,7 +340,7 @@ def breakglass_info():
     except KeyError:
         return '', f'{SITECONF}: la cuenta {name} no existe'
     if not 1000 <= p.pw_uid < 65000 or name.startswith(ADMIN_PREFIX) or p.pw_gecos.startswith((TAG, ADMIN_TAG)):
-        return '', f'{SITECONF}: {name} no puede ser la cuenta de emergencia (de sistema, de una persona o de administración)'
+        return '', f'{SITECONF}: {name} no puede ser la cuenta de emergencia (de sistema, de un usuario o de administración)'
     return name, ''
 
 
@@ -453,7 +453,7 @@ def check_port(p):
 
 def need_user(u):
     if u not in managed_users():
-        die(f'no existe la persona {u!r} entre las administradas')
+        die(f'no existe el usuario {u!r} entre las administradas')
 
 
 def need_active(u):
@@ -511,7 +511,7 @@ def read_person(required):
         except UnicodeError:
             die(f'{label} no válido: la entrada no es UTF-8')
         if not line:
-            die('faltan los datos de la persona por la entrada estándar (2 líneas: nombre completo y correo)')
+            die('faltan los datos del usuario por la entrada estándar (2 líneas: nombre completo y correo)')
         if key == 'email' and not required and line.strip() == '-':
             out[key] = ''
         elif line.strip():
@@ -550,7 +550,7 @@ def last_admin(u):
 
 def guard(u, what, args):
     if last_admin(u) and not args.force:
-        die(f"{u} es la última persona activa de {ADMIN_ROLE} con VPN (acceso a Webmin); '{what}' requiere --force")
+        die(f"{u} es el último usuario activo de {ADMIN_ROLE} con VPN (acceso a Webmin); '{what}' requiere --force")
 
 
 def need_no_admin(u, what):
@@ -1653,7 +1653,7 @@ def admin_problems(sshd):
             bad.append(f'{x}: no tiene cuenta diaria correspondiente')
         else:
             if role_of(owner) != ADMIN_ROLE or not has_vpn(owner) or is_disabled(owner):
-                bad.append(f'{x}: su titular {owner} no es una persona activa de {ADMIN_ROLE} con VPN')
+                bad.append(f'{x}: su titular {owner} no es un usuario activo de {ADMIN_ROLE} con VPN')
             if reg.get(owner, {}).get('admin', {}).get('user') != x:
                 bad.append(f'{x}: no está vinculada en el registro de {owner}')
         if p.pw_shell != ADMIN_SHELL:
@@ -1875,7 +1875,7 @@ def cert_problems():
     nxt = cert_next()
     if nxt:
         pend = cert_pending(nxt)
-        found.append(f"note: renovación del certificado VPN en curso: {len(pend)} persona(s) aún sin el perfil nuevo"
+        found.append(f"note: renovación del certificado VPN en curso: {len(pend)} usuario(s) aún sin el perfil nuevo"
                      + (f" ({', '.join(pend)})" if pend else ' (listo para cambiar: wv-vpn cert estado)'))
     return found
 
@@ -2314,7 +2314,7 @@ def cmd_area_add(a):
         die(f'el área {name} ya existe')
     if name in {p.pw_name for p in pwd.getpwall()} or name in {g.gr_name for g in grp.getgrall()} \
             or name in registry():
-        die(f'{name} ya es un nombre de usuario o de grupo (también de una persona eliminada)')
+        die(f'{name} ya es un nombre de usuario o de grupo (también de un usuario eliminado)')
     path = share_dir(name)
     if os.path.lexists(path):
         die(f'{path} ya existe; muévalo primero')
@@ -2324,7 +2324,7 @@ def cmd_area_add(a):
     plan = [f'crear el área {name}', f'  grupo {name} (edita su carpeta)', f'  carpeta {path}',
             *(f'  {level_text(g, level)}' for g, level in by_group(access)),
             *([] if access else ['  ningún otro grupo tiene acceso']),
-            '  VPN: no (las personas de un área trabajan en la oficina salvo que se les dé acceso remoto)', f'  {RESTART_NOTE}']
+            '  VPN: no (los usuarios de un área trabajan en la oficina salvo que se les dé acceso remoto)', f'  {RESTART_NOTE}']
     if not plan_or_confirm(a, plan, f'¿crear el área {name}?'):
         return
     steps = folder_steps(name) + [acl_step(name, g, level, None) for g, level in by_group(access)]
@@ -2363,7 +2363,7 @@ def cmd_area_del(a):
     need_area(data, name)
     members = [u for u in managed_users() if role_of(u) == name]  # disabled ones too
     if members:
-        die(f'el área {name} aún tiene personas ({", ".join(members)}); páselas a otra (setrole) o elimínelas primero')
+        die(f'el área {name} aún tiene usuarios ({", ".join(members)}); páselos a otra (setrole) o elimínelos primero')
     path, base = share_dir(name), f'{SHARES}/{ARCHIVE}'
     dest = f'{base}/{name}-{time.strftime("%Y%m%d-%H%M%S")}'
     del data['areas'][name]
@@ -2638,7 +2638,7 @@ def cert_entregado(a):
     people = cert_people()
     for u in a.usuarios:
         if u not in people:
-            die(f'{u}: no es una persona con VPN activa')
+            die(f'{u}: no es un usuario con VPN activa')
     nxt.setdefault('entregados', {}).update({u: time.strftime('%F') for u in a.usuarios})
     write(CERT_NEXT_STATE, json.dumps(nxt, indent=2) + '\n', 0o600)
     log(f"cert entregado {','.join(a.usuarios)}")
@@ -2693,7 +2693,7 @@ def cert_cambiar(a):
         die('la llave de la carpeta next no corresponde a su certificado')
     pend = cert_pending(nxt)
     if pend and not a.force:
-        die(f"faltan por recibir el perfil nuevo: {', '.join(pend)}. Esas personas perderian la VPN hasta recibirlo "
+        die(f"faltan por recibir el perfil nuevo: {', '.join(pend)}. Esos usuarios perderian la VPN hasta recibirlo "
             '(entreguelo y marque: wv-vpn cert entregado USUARIO; o use --force)')
     confirm_typed(a, 'CAMBIAR', f"Se pondra en uso el certificado nuevo (huella {new['fp'][:23]}...) y se reiniciara OpenVPN: las sesiones VPN se cortan unos segundos."
                   + (f" Sin el perfil nuevo: {', '.join(pend)}." if pend else ''))

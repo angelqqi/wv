@@ -39,7 +39,7 @@ def entregar(usuario, secretos):
         if otp:
             ui.con.print('Código del teléfono: opción «Ver código QR».')
         if perfil:
-            ui.con.print(f'Perfil VPN (.ovpn): {len(perfil.splitlines())} líneas. Pegarlo en un archivo con extensión .ovpn en el equipo de la persona.')
+            ui.con.print(f'Perfil VPN (.ovpn): {len(perfil.splitlines())} líneas. Pegarlo en un archivo con extensión .ovpn en el equipo del usuario.')
         if nota:
             ui.con.print(nota, style='green', markup=False)
         opciones = [(f'c:{e}', f'Copiar {e[0].lower()}{e[1:]}') for e in claves]

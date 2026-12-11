@@ -1,6 +1,6 @@
 # Watchtower Vault: la app de administración
 
-Es el programa con el que se administra el servidor día a día: personas y sus claves, áreas y carpetas, avisos de seguridad y ajustes. Se usa en una terminal, eligiendo opciones de menús; no hace falta saber comandos. Para instalar el servidor, ver [la guía de instalación](GUIA-INSTALACION.md).
+Es el programa con el que se administra el servidor día a día: usuarios y sus claves, áreas y carpetas, avisos de seguridad y ajustes. Se usa en una terminal, eligiendo opciones de menús; no hace falta saber comandos. Para instalar el servidor, ver [la guía de instalación](GUIA-INSTALACION.md).
 
 Las imágenes muestran datos de ejemplo.
 
@@ -27,7 +27,7 @@ Las imágenes muestran datos de ejemplo.
 | F5 o Ctrl+R | volver a leer los datos del servidor |
 | Escribir | filtrar la lista de usuarios por nombre o área |
 
-Para salir, elija **Salir** en Inicio. Si pasan **10 minutos** sin tocar nada, avisa un minuto antes y se cierra. Solo puede haber una app abierta a la vez: si otra persona la tiene, lo indica. La opción **Ayuda** resume las teclas.
+Para salir, elija **Salir** en Inicio. Si pasan **10 minutos** sin tocar nada, avisa un minuto antes y se cierra. Solo puede haber una app abierta a la vez: si otro usuario la tiene, lo indica. La opción **Ayuda** resume las teclas.
 
 ![Ayuda](img/app/ayuda.png)
 
@@ -71,7 +71,7 @@ Las claves se muestran **una sola vez**. Opciones:
 
 TI genera las claves y las entrega:
 
-- **Preferido, en persona:** la persona escanea el QR frente a TI, recibe sus claves y se copia el perfil a su equipo.
+- **Preferido, en persona:** el usuario escanea el QR frente a TI, recibe sus claves y se copia el perfil a su equipo.
 - **A distancia, por canales separados:** el perfil por el correo de la empresa, las claves por teléfono y el QR en una videollamada.
 - **Nunca todo en un mismo mensaje:** con el perfil, la clave y el QR se obtiene el acceso completo.
 
@@ -109,9 +109,9 @@ Un usuario dado de baja solo ofrece **Devolver acceso** y **Eliminar usuario**:
 
 ### Cuenta de administración
 
-Solo las personas del área `sistemas` con acceso remoto pueden tener una cuenta `adm-USUARIO` (SSH con llave, `sudo` y panel web).
+Solo los usuarios del área `sistemas` con acceso remoto pueden tener una cuenta `adm-USUARIO` (SSH con llave, `sudo` y panel web).
 
-![Ficha de una persona de sistemas](img/app/ficha-sistemas.png)
+![Ficha de un usuario de sistemas](img/app/ficha-sistemas.png)
 
 **Crear cuenta de administración** pide la llave pública SSH (la línea que empieza con `ssh-ed25519`; ver [cómo crearla](GUIA-INSTALACION.md#51-crear-la-llave-en-el-pc-del-administrador)):
 
@@ -132,14 +132,14 @@ Con la cuenta creada, la ficha muestra cuándo vence su clave y ofrece:
 
 ![Áreas](img/app/areas.png)
 
-Cada persona pertenece a un área y esa área decide su carpeta. La lista muestra cuántas personas tiene cada área y qué otros grupos entran. Más detalle en [la guía de áreas y carpetas](GUIA-AREAS-Y-CARPETAS.md).
+Cada usuario pertenece a un área y esa área decide su carpeta. La lista muestra cuántos usuarios tiene cada área y qué otros grupos entran. Más detalle en [la guía de áreas y carpetas](GUIA-AREAS-Y-CARPETAS.md).
 
 | Opción | Qué hace |
 |---|---|
 | Nueva área | Pide el nombre; al principio solo entra su propio grupo |
 | Permisos de carpetas | Quién más entra a una carpeta y si solo ve o edita |
 | Reponer carpetas | Rehace carpetas y permisos según la configuración. No borra archivos |
-| Elegir un área | Ver sus usuarios, cambiar permisos o **Eliminar área** (archiva sus archivos; antes hay que mover a sus personas) |
+| Elegir un área | Ver sus usuarios, cambiar permisos o **Eliminar área** (archiva sus archivos; antes hay que mover a sus usuarios) |
 
 ![Ficha de un área](img/app/area-ficha.png)
 
@@ -272,7 +272,7 @@ Elige qué se compara con la «foto». Después de cambiarlo hay que aprobar una
 
 ![Puntos de restauración](img/app/restaurar.png)
 
-Una copia de la configuración del servidor (no de los archivos de las personas). **Crear punto** antes de un cambio delicado; **Restaurar** exige escribir `RESTAURAR` y antes guarda otro punto; **Quitar** borra una copia; **Historial** dice quién hizo qué. Ver [la guía](GUIA-RESTAURAR.md).
+Una copia de la configuración del servidor (no de los archivos de los usuarios). **Crear punto** antes de un cambio delicado; **Restaurar** exige escribir `RESTAURAR` y antes guarda otro punto; **Quitar** borra una copia; **Historial** dice quién hizo qué. Ver [la guía](GUIA-RESTAURAR.md).
 
 ![Confirmar la restauración](img/app/restaurar-confirmar.png)
 

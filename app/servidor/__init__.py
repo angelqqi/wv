@@ -56,9 +56,9 @@ AYUDAS = {
     'plazos': 'Cuánto dura una clave y cuánto antes se avisa que va a vencer (en Inicio y, si está encendido, por correo). Lo mismo para el certificado de la VPN.\n'
               'Los cambios valen desde ya para las cuentas existentes.',
     'bloqueos': 'Tras varios intentos fallidos el servidor bloquea la IP (1 hora) o la cuenta de administración (15 minutos).\n'
-                'Levante un bloqueo solo si sabe que fue un error de una persona conocida. Los bloqueos se levantan solos al cumplirse el plazo.',
+                'Levante un bloqueo solo si sabe que fue un error de un usuario conocido. Los bloqueos se levantan solos al cumplirse el plazo.',
     'aide': 'Cada día se compara el servidor con una «foto». Aquí se elige qué archivos entran.\nTras cambiarlo hay que aprobar la foto nueva en Vigilancia.',
-    'restaurar': 'Una copia de la configuración del servidor (red, cortafuegos, Samba, VPN, SSH, áreas...), no de los archivos de las personas.\n'
+    'restaurar': 'Una copia de la configuración del servidor (red, cortafuegos, Samba, VPN, SSH, áreas...), no de los archivos de los usuarios.\n'
                  'Cree un punto antes de un cambio delicado; si algo sale mal, restáurelo. Antes de restaurar se guarda otro punto, así que también se puede deshacer. Las cuentas y claves no se tocan.',
     'instalacion': 'Las etapas con las que se instaló el servidor. Aquí solo se consultan: para repetir una, se hace desde la consola del servidor con «sudo wv-install» (la guía de instalación explica cómo).',
 }

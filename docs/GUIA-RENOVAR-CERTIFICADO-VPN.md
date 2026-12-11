@@ -4,7 +4,7 @@ Esta guía es para quien administra el servidor ya instalado. El servidor VPN se
 
 ## Por qué hay que entregar perfiles nuevos
 
-Cada perfil VPN (el archivo `.ovpn` de cada persona) lleva grabada la **huella** del certificado del servidor. Es una forma de decirle al cliente: «solo confíe en un servidor con esta huella». Por eso, cuando el certificado cambia, los perfiles viejos dejan de servir.
+Cada perfil VPN (el archivo `.ovpn` de cada usuario) lleva grabada la **huella** del certificado del servidor. Es una forma de decirle al cliente: «solo confíe en un servidor con esta huella». Por eso, cuando el certificado cambia, los perfiles viejos dejan de servir.
 
 Para no cortar a nadie, la renovación se hace en dos tiempos:
 
@@ -13,8 +13,8 @@ Para no cortar a nadie, la renovación se hace en dos tiempos:
 
 ## Antes de empezar
 
-- **Versión del cliente OpenVPN: 2.6 o superior.** Un perfil con dos huellas solo lo entienden los clientes de esa versión en adelante. Con un cliente más antiguo, esa persona no podría conectarse. Revise la versión en los equipos y celulares antes de preparar nada.
-- Esta forma de renovar se probó con un cliente Linux (OpenVPN 2.6.14) y con el servidor del proyecto. **No se ha probado todavía** con clientes Windows ni con celulares: haga primero la prueba con una sola persona y un solo equipo de cada tipo.
+- **Versión del cliente OpenVPN: 2.6 o superior.** Un perfil con dos huellas solo lo entienden los clientes de esa versión en adelante. Con un cliente más antiguo, ese usuario no podría conectarse. Revise la versión en los equipos y celulares antes de preparar nada.
+- Esta forma de renovar se probó con un cliente Linux (OpenVPN 2.6.14) y con el servidor del proyecto. **No se ha probado todavía** con clientes Windows ni con celulares: haga primero la prueba con un solo usuario y un solo equipo de cada tipo.
 - Hágalo en un horario tranquilo: el cambio reinicia OpenVPN y las sesiones abiertas se cortan unos segundos.
 
 ## Cuándo avisa el sistema
@@ -39,13 +39,13 @@ Crea el certificado nuevo (con la misma clase de llave que el actual), lo deja g
 
 ### 2. Entregar los perfiles nuevos
 
-Entregue a cada persona su perfil nuevo por el mismo medio con que recibió el primero. Cuando ya lo tiene, márquelo:
+Entregue a cada usuario su perfil nuevo por el mismo medio con que recibió el primero. Cuando ya lo tiene, márquelo:
 
 ```
 sudo wv-vpn cert entregado ana beto
 ```
 
-El servidor **no puede saber** si alguien instaló el perfil, por eso la marca la pone usted. Solo se aceptan personas con VPN activa. `sudo wv-vpn cert estado` dice cuántas faltan y quiénes (`entregados=1/2`, `pendientes=beto`). Cuando no falta nadie, el estado pasa a `siguiente=listo`.
+El servidor **no puede saber** si alguien instaló el perfil, por eso la marca la pone usted. Solo se aceptan usuarios con VPN activa. `sudo wv-vpn cert estado` dice cuántos faltan y quiénes (`entregados=1/2`, `pendientes=beto`). Cuando no falta nadie, el estado pasa a `siguiente=listo`.
 
 Si cambia de idea: `sudo wv-vpn cert descartar` borra el certificado preparado y deja los perfiles como estaban.
 
@@ -77,12 +77,12 @@ Con el cambio hecho, el servidor conserva el certificado anterior y los perfiles
 
 Si el certificado venció, o no se pudo entregar todos los perfiles a tiempo, hay que renovar **cortando a quienes todavía no tienen el perfil nuevo**: no podrán conectarse hasta recibirlo, uno por uno.
 
-1. Avise a las personas que la VPN estará fuera de servicio hasta que reciban su perfil nuevo.
+1. Avise a los usuarios que la VPN estará fuera de servicio hasta que reciban su perfil nuevo.
 2. `sudo wv-vpn cert preparar`
-3. `sudo wv-vpn cert cambiar --force` (escriba `CAMBIAR`). `--force` es lo que permite cambiar con personas pendientes.
-4. Entregue los perfiles, una persona a la vez, y pruebe cada uno.
+3. `sudo wv-vpn cert cambiar --force` (escriba `CAMBIAR`). `--force` es lo que permite cambiar con usuarios pendientes.
+4. Entregue los perfiles, un usuario a la vez, y pruebe cada uno.
 
-Mientras tanto, la administración **no depende de la VPN**: las personas administradoras siguen entrando por SSH desde la red local y por la consola de la máquina. Si no es posible usar ninguna de las dos, la última salida es la consola de la máquina.
+Mientras tanto, la administración **no depende de la VPN**: los usuarios administradores siguen entrando por SSH desde la red local y por la consola de la máquina. Si no es posible usar ninguna de las dos, la última salida es la consola de la máquina.
 
 ## Cambiar los plazos
 

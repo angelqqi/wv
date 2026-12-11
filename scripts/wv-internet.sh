@@ -149,7 +149,7 @@ regen_profiles() { # perfiles ya creados con otra direccion se regeneran (mismas
     n=${f##*/}; n=${n%.ovpn}
     if wv-vpn profile "$n" >/dev/null 2>&1; then stale="$stale $n"; else echo "AVISO: no se pudo regenerar el perfil de $n (wv-vpn profile $n)"; fi
   done
-  [ -z "$stale" ] || echo "Perfiles regenerados con $want:$stale. Entreguelos de nuevo a cada persona."
+  [ -z "$stale" ] || echo "Perfiles regenerados con $want:$stale. Entreguelos de nuevo a cada usuario."
 }
 
 aplicar() {

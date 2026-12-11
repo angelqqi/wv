@@ -33,7 +33,7 @@ El uso diario del servidor está en [la guía de la app](GUIA-APP.md).
 | `IP_ACTUAL` | dirección que tiene el servidor al empezar (en el servidor: `ip -4 -br addr`) |
 | `IP_SERVIDOR` | la IP fija elegida, por ejemplo `192.168.1.10` |
 | `CUENTA_INICIAL` | cuenta creada al instalar Ubuntu |
-| `USUARIO` | nombre de la persona de TI: inicial y apellido, en minúsculas y sin tildes (`mperez`) |
+| `USUARIO` | nombre del primer usuario administrador: inicial y apellido, en minúsculas y sin tildes (`mperez`) |
 
 ### PC de administración
 
@@ -42,7 +42,7 @@ Puede ser Linux, macOS o Windows 10/11. En el PC solo se ejecutan `ssh` y `ssh-k
 | Programa en el PC | Para qué | Cómo comprobarlo |
 |---|---|---|
 | Cliente **OpenSSH** (`ssh`, `ssh-keygen`) | Entrar al servidor y crear la llave del administrador | `ssh -V`. Viene incluido en Windows 10 y 11 recientes, en macOS y en Linux |
-| Cliente **OpenVPN 2.6 o superior** | Conectarse a la VPN con el perfil `.ovpn` de cada persona | `openvpn --version`. En Windows, **OpenVPN Community** (el programa «OpenVPN GUI»): `https://openvpn.net/community-downloads/` |
+| Cliente **OpenVPN 2.6 o superior** | Conectarse a la VPN con el perfil `.ovpn` de cada usuario | `openvpn --version`. En Windows, **OpenVPN Community** (el programa «OpenVPN GUI»): `https://openvpn.net/community-downloads/` |
 
 El perfil de la VPN fija la huella del certificado del servidor (`peer-fingerprint`), que los clientes OpenVPN anteriores a 2.6 no entienden. La versión 2.6 o superior vale para **cada equipo o celular** que use la VPN, no solo para el del administrador.
 
@@ -274,7 +274,7 @@ Es lo esperado. Siga con los pasos 5 y 6.
 
 ## Paso 5: crear el primer administrador
 
-En este momento solo entra por la red la **cuenta inicial**. Se va a crear una persona de TI y su cuenta de administración.
+En este momento solo entra por la red la **cuenta inicial**. Se van a crear el primer usuario administrador, del área de TI (`sistemas`), y su cuenta de administración.
 
 | Cuenta | Para qué sirve |
 |---|---|
@@ -283,7 +283,7 @@ En este momento solo entra por la red la **cuenta inicial**. Se va a crear una p
 
 ### 5.1 Crear la llave en el PC del administrador
 
-La llave son dos archivos. El **privado** identifica a la persona y nunca sale de su PC. El **público** (termina en `.pub`) se copia al servidor. En una terminal del PC:
+La llave son dos archivos. El **privado** identifica al usuario y nunca sale de su PC. El **público** (termina en `.pub`) se copia al servidor. En una terminal del PC:
 
 **Linux o macOS:**
 
@@ -317,11 +317,11 @@ Pide la contraseña de la cuenta inicial para entrar y otra vez para `sudo`. Se 
 
 ![Inicio de la app](img/app/inicio.png)
 
-### 5.3 Crear la persona de TI
+### 5.3 Crear el primer usuario administrador
 
 1. Elija **Nuevo usuario**.
 2. Escriba el usuario (`USUARIO`), el nombre completo y el correo (opcional).
-3. Como área elija **`sistemas`**: solo estas personas pueden tener cuenta de administración.
+3. Como área elija **`sistemas`**: solo estos usuarios pueden tener cuenta de administración.
 4. Revise el resumen y elija **Crear**.
 
 ![Elegir el área del usuario nuevo](img/app/usuario-nuevo-area.png)
@@ -334,9 +334,9 @@ Anote las claves, entregue solo a su dueño y escanee el QR (**Ver código QR**)
 
 ### 5.4 Crear la cuenta de administración
 
-Al aceptar la entrega queda abierta la ficha de la persona. Elija **Crear cuenta de administración**.
+Al aceptar la entrega queda abierta la ficha del usuario. Elija **Crear cuenta de administración**.
 
-![Ficha de una persona de sistemas](img/app/ficha-sistemas.png)
+![Ficha de un usuario de sistemas](img/app/ficha-sistemas.png)
 
 Pegue la llave pública del paso 5.1, en una sola línea:
 
@@ -372,7 +372,7 @@ Este es el **paso 6**. Mientras la cuenta inicial siga abierta, el servidor no e
 
 - entra por SSH con **contraseña**, no con llave, y quien la adivine o la vea escrita puede entrar a distancia;
 - entra al **panel web**, fuera del grupo de las cuentas de administración;
-- sus acciones no quedan asociadas a una persona concreta.
+- sus acciones no quedan asociadas a un usuario concreto.
 
 Por eso la etapa 16 y la revisión final no avanzan mientras esté abierta.
 
@@ -435,7 +435,7 @@ Comprobación final:
 2. En **Inicio** no debe haber avisos (o ejecutar `sudo wv-vpn check`).
 3. Comprobar que la cuenta inicial entra en la consola del servidor.
 
-**La instalación está terminada.** Siga con [la guía de la app](GUIA-APP.md) para crear áreas, dar de alta personas y configurar el correo de avisos. Para teletrabajo desde internet, ver [acceso desde internet](GUIA-ACCESO-INTERNET.md) (viene apagado).
+**La instalación está terminada.** Siga con [la guía de la app](GUIA-APP.md) para crear áreas, dar de alta usuarios y configurar el correo de avisos. Para teletrabajo desde internet, ver [acceso desde internet](GUIA-ACCESO-INTERNET.md) (viene apagado).
 
 ## Referencia
 
@@ -448,7 +448,7 @@ Comprobación final:
 | `/var/lib/wv-vpn` | registro de usuarios | **sí** |
 | `/var/lib/wv-install`, `/var/backups/wv-install` | etapas hechas y copias de la configuración anterior | recomendable |
 | `/var/log` (`wv-*.log`) | historial | según la empresa |
-| `/srv/samba` | archivos de las personas; en `_archivo`, los de áreas eliminadas | **sí** |
+| `/srv/samba` | archivos de los usuarios; en `_archivo`, los de áreas eliminadas | **sí** |
 
 ### Qué puede hacer `adm-USUARIO` con `sudo`
 
@@ -474,7 +474,7 @@ Todo lo demás se hace desde la **consola del servidor** con la cuenta inicial.
 
 **Todo lo que hace la app también se puede hacer desde la terminal.** La app no tiene poderes propios: cada pantalla lee los datos con la opción `--json` y cada cambio lo hace el mismo comando que se describe aquí. Sirve para trabajar sin la app (por ejemplo si no abre), para repetir una tarea o para automatizarla.
 
-Los comandos se ejecutan **en el servidor**, conectado por SSH como `adm-USUARIO`, con `sudo`. En los ejemplos, `USUARIO` es la persona registrada (sin el prefijo `adm-`) y `NOMBRE` es el nombre de un área. Cada herramienta pide confirmación antes de cambiar algo, registra qué cuenta lo hizo y se deshace completa si una parte falla. Solo una herramienta modifica el sistema a la vez: si hay otra en curso, la segunda espera o avisa.
+Los comandos se ejecutan **en el servidor**, conectado por SSH como `adm-USUARIO`, con `sudo`. En los ejemplos, `USUARIO` es el usuario registrado (sin el prefijo `adm-`) y `NOMBRE` es el nombre de un área. Cada herramienta pide confirmación antes de cambiar algo, registra qué cuenta lo hizo y se deshace completa si una parte falla. Solo una herramienta modifica el sistema a la vez: si hay otra en curso, la segunda espera o avisa.
 
 ### Opciones que se repiten
 
@@ -482,7 +482,7 @@ Los comandos se ejecutan **en el servidor**, conectado por SSH como `adm-USUARIO
 |---|---|---|
 | `--yes` | `wv-vpn`, `wv-restaurar`, `wv-install --cerrar-cuenta-inicial` | No pregunta antes de aplicar |
 | `--json` | `wv-vpn`, `wv-aide`, `wv-access`, `wv-restaurar`, `wv-install --estado`, `wv-setip --actual` y `--comprobar` | Entrega un solo objeto JSON (`ok`, `datos`, `salida`): lo lee la app y sirve para scripts propios |
-| `--force` | `wv-vpn` | Permite operaciones protegidas, como cambiar a una persona que tiene cuenta de administración |
+| `--force` | `wv-vpn` | Permite operaciones protegidas, como cambiar a un usuario que tiene cuenta de administración |
 | `--plan` | `wv-vpn` (áreas) | Muestra qué cambiaría y termina sin modificar nada |
 | `--help` | las herramientas en Python | Lista las opciones del comando |
 
@@ -490,7 +490,7 @@ Los comandos se ejecutan **en el servidor**, conectado por SSH como `adm-USUARIO
 
 | En la app | Comando |
 |---|---|
-| Personas: Nuevo usuario | `wv-vpn add` |
+| Usuarios: Nuevo usuario | `wv-vpn add` |
 | Ficha: Editar datos | `wv-vpn edit` |
 | Ficha: Cambiar de área | `wv-vpn setrole` |
 | Ficha: Nueva clave VPN, Nueva clave (carpetas) | `wv-vpn passwd`, `wv-vpn smb-passwd` |
@@ -518,7 +518,7 @@ Los comandos se ejecutan **en el servidor**, conectado por SSH como `adm-USUARIO
 
 `sudo wv-app` abre la app. No tiene opciones.
 
-### `wv-vpn`: personas, VPN, áreas y administradores
+### `wv-vpn`: usuarios, VPN, áreas y administradores
 
 Forma general: `sudo wv-vpn SUBCOMANDO [argumentos] [--yes] [--force] [--json]`.
 
@@ -527,22 +527,22 @@ Forma general: `sudo wv-vpn SUBCOMANDO [argumentos] [--yes] [--force] [--json]`.
 | Subcomando | Qué muestra |
 |---|---|
 | `list` | Tabla: usuario, rol, IP de VPN, estado, estado de Samba, vencimiento de clave |
-| `show USUARIO` | Ficha completa de la persona |
+| `show USUARIO` | Ficha completa del usuario |
 | `roles`, `rolenames` | Los roles con su grupo, bloque de IP y puertos; solo los nombres |
-| `names`, `used-names` | Las personas registradas; todos los nombres alguna vez usados (incluidos los eliminados, que no se pueden reutilizar) |
-| `areas` | Las áreas, cuántas personas tienen y qué grupos entran (`grupo:ro` o `grupo:rw`) |
+| `names`, `used-names` | Los usuarios registrados; todos los nombres alguna vez usados (incluidos los eliminados, que no se pueden reutilizar) |
+| `areas` | Las áreas, cuántos usuarios tienen y qué grupos entran (`grupo:ro` o `grupo:rw`) |
 | `claves [--todas]` | Contraseñas próximas a vencer; con `--todas`, todas las que vencen |
 | `bloqueos` | Direcciones bloqueadas por Fail2ban y cuentas `adm-` bloqueadas, con los minutos que faltan |
 | `check [--quick]` | Revisión completa del servidor. Cada línea `PROBLEM:` es una falla y `note:` un aviso; termina con `check: N problem(s)` y sale con error si N no es 0. Con `--quick` no compara los archivos ahora: muestra la última comparación de integridad |
 
-**Personas**
+**Usuarios**
 
 | Subcomando | Qué hace |
 |---|---|
-| `add USUARIO --role ROL [--ip IP] [--vpn yes\|no]` | Da de alta a la persona: cuenta de uso diario, clave de carpetas y, si corresponde, VPN. `ROL` es su área (o `sistemas`, `direccion`). Pregunta el nombre completo y el correo. `--vpn` da o no acceso remoto a quien está en un área; `sistemas` y `direccion` siempre lo tienen. `--ip` pide una IP del bloque del rol. Muestra **una sola vez** las claves y el QR |
+| `add USUARIO --role ROL [--ip IP] [--vpn yes\|no]` | Da de alta al usuario: cuenta de uso diario, clave de carpetas y, si corresponde, VPN. `ROL` es su área (o `sistemas`, `direccion`). Pregunta el nombre completo y el correo. `--vpn` da o no acceso remoto a quien está en un área; `sistemas` y `direccion` siempre lo tienen. `--ip` pide una IP del bloque del rol. Muestra **una sola vez** las claves y el QR |
 | `edit USUARIO` | Cambia el nombre y el correo |
 | `setrole USUARIO ROL [--vpn yes\|no]` | Cambia de área. Si deja `sistemas` o `direccion`, hay que indicar `--vpn` |
-| `disable USUARIO`, `enable USUARIO` | Suspende o reactiva a la persona (bloquea su clave, carpetas y VPN) |
+| `disable USUARIO`, `enable USUARIO` | Suspende o reactiva al usuario (bloquea su clave, carpetas y VPN) |
 | `del USUARIO` | Baja definitiva. El nombre queda reservado |
 | `passwd USUARIO` | Clave nueva de la VPN, mostrada una vez |
 | `smb-passwd USUARIO` | Clave nueva de las carpetas compartidas, mostrada una vez |
@@ -551,14 +551,14 @@ Forma general: `sudo wv-vpn SUBCOMANDO [argumentos] [--yes] [--force] [--json]`.
 | `key-rotate USUARIO` | Nueva llave de la VPN y nuevo perfil; el perfil anterior deja de funcionar |
 | `profile USUARIO [--print]` | Regenera el archivo `.ovpn`. Con `--print` lo escribe solo por pantalla, para guardarlo con `> USUARIO.ovpn` |
 
-**VPN y reglas de firewall por persona**
+**VPN y reglas de firewall por usuario**
 
 | Subcomando | Qué hace |
 |---|---|
 | `vpn-add USUARIO [--ip IP]` | Da acceso remoto: IP del bloque del rol, llave, clave, segundo factor y perfil |
 | `vpn-del USUARIO` | Quita el acceso remoto. No se permite en los roles que siempre lo tienen |
 | `setip USUARIO IP` | Cambia la IP de VPN dentro del bloque; se aplica en la siguiente conexión |
-| `fw add\|del USUARIO PUERTO` | Agrega o quita una excepción de firewall para la IP de la persona (por ejemplo `22/tcp`) |
+| `fw add\|del USUARIO PUERTO` | Agrega o quita una excepción de firewall para la IP del usuario (por ejemplo `22/tcp`) |
 | `fw-sync`, `webmin-sync` | Reconstruyen las reglas de firewall y los permisos de Webmin desde la configuración |
 
 **Cuentas de administración**
@@ -696,7 +696,7 @@ Se instalan en `/usr/local/sbin`, pueden repetirse sin problema y se ejecutan co
 
 ### Ejemplos
 
-Alta de una persona con acceso remoto, y su perfil de VPN:
+Alta de un usuario con acceso remoto, y su perfil de VPN:
 
 ```bash
 sudo wv-vpn add USUARIO --role NOMBRE --vpn yes

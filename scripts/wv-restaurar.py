@@ -9,8 +9,8 @@ Ajustes (JSON, editables a mano): /etc/wv-vpn/restaurar.json.
   historial              quién creó, restauró o borró puntos y cuándo (del registro de wv-vpn)
 Dónde se guardan ("dir": "auto" en el JSON): si /srv/samba es un disco aparte (montaje), en /srv/samba/.wv-restaurar;
 si no, en /var/backups/wv-restaurar (mismo disco que el sistema). Siempre solo para root (700).
-No guarda cuentas ni claves de usuarios (/etc/passwd, shadow, la base de Samba, el registro de personas): restaurarlas
-dejaría desfasadas las personas, la VPN y los OTP. Tampoco /etc/sudoers.d: un administrador (que puede ejecutar esta
+No guarda cuentas ni claves de usuarios (/etc/passwd, shadow, la base de Samba, el registro de usuarios): restaurarlas
+dejaría desfasados a los usuarios, la VPN y los OTP. Tampoco /etc/sudoers.d: un administrador (que puede ejecutar esta
 herramienta) no debe poder reponer un sudoers más amplio de otra época. No borra archivos creados después del punto: solo repone los guardados.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, time

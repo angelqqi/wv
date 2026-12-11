@@ -7,7 +7,7 @@ Guía para quien administra el servidor: cómo guardar la configuración antes d
 Un **punto de restauración** es una copia comprimida de la **configuración** del servidor en un momento dado: red, cortafuegos, Samba, OpenVPN, SSH, Webmin, las áreas y los ajustes de `wv-vpn`, entre otros. Se puede crear a mano y, más tarde, **reponer** esos archivos.
 
 - Guarda solo configuración. **No guarda** los archivos de las carpetas compartidas: eso es una copia de seguridad y no está incluido.
-- **No guarda** las cuentas ni las claves de las personas (`/etc/passwd`, `shadow`, la base de Samba, el registro de personas y los OTP). Reponerlas dejaría desfasadas las personas, la VPN y los OTP.
+- **No guarda** las cuentas ni las claves de los usuarios (`/etc/passwd`, `shadow`, la base de Samba, el registro de usuarios y los OTP). Reponerlas dejaría desfasados a los usuarios, la VPN y los OTP.
 - **No guarda** `/etc/sudoers.d`. Así un administrador no puede volver a un `sudo` más amplio de otra época.
 - Al restaurar **no borra** lo que se creó después del punto: solo repone lo que el punto tenía.
 - Antes de restaurar guarda **otro punto automático** (tipo «previo»), de modo que una restauración también se puede deshacer.
@@ -17,7 +17,7 @@ Un **punto de restauración** es una copia comprimida de la **configuración** d
 Antes de lo que cuesta deshacer a mano:
 
 - Cambiar la red del servidor (`wv-setip`) o el certificado de la VPN.
-- Eliminar un área o cambiar muchas personas de área.
+- Eliminar un área o cambiar muchos usuarios de área.
 - Cambiar reglas del cortafuegos, SSH o Samba.
 - Antes de una actualización grande.
 
@@ -85,7 +85,7 @@ Si el archivo tiene un error, la herramienta dice en qué línea o qué clave es
 
 ## 7. Lo que esta función no es
 
-- No es una copia de seguridad de los archivos de las personas.
+- No es una copia de seguridad de los archivos de los usuarios.
 - No sustituye al snapshot del disco entero (LVM). Ese es un camino distinto, para quien tenga un segundo disco, y no está implementado aquí.
 - No vuelve atrás paquetes instalados ni actualizaciones del sistema.
 - No toca los usuarios ni las claves: para eso están las órdenes de `wv-vpn` (alta, baja, cambio de clave).

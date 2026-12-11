@@ -64,7 +64,7 @@ if [ "${1:-}" = --interno ]; then
   exit 0
 fi
 
-# ---------------------------------------------------------------- parte que ve la persona
+# ---------------------------------------------------------------- parte que ve el usuario
 # --json (solo con --estado): la misma orden, un solo objeto JSON (lo arma wv_common.py)
 if [ "${*: -1}" = --json ]; then
   set -- "${@:1:$#-1}"

@@ -51,8 +51,8 @@
       "",
       "{lista}",
       "",
-      "Avisa a la persona y entrégale una clave nueva antes de la fecha. Este aviso se repite cada semana",
-      "mientras la clave no se renueve: sudo wv-app > Personas."
+      "Avisa al usuario y entrégale una clave nueva antes de la fecha. Este aviso se repite cada semana",
+      "mientras la clave no se renueve: sudo wv-app > Usuarios."
     ]
   },
   "prueba_correo": {

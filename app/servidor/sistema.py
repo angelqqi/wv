@@ -32,7 +32,7 @@ def restaurar():
                 'Restaurar la configuración',
                 f'{quien}\n\nSe reinician Samba y OpenVPN (los archivos abiertos y las conexiones VPN se cortan). {K.AVISO_WEBMIN}\n\n'
                 'Se reponen los archivos de configuración de ese momento: lo que cambió después en ellos se pierde. Antes se guarda un punto '
-                'nuevo para poder deshacerlo. No se tocan las personas ni sus claves.\nSi se cambia la red, hágalo desde la consola del servidor.',
+                'nuevo para poder deshacerlo. No se tocan los usuarios ni sus claves.\nSi se cambia la red, hágalo desde la consola del servidor.',
                 escribir='RESTAURAR', aceptar='Restaurar'):
             s = ui.aplicar('wv-restaurar', 'restaurar', x['id'])
             if s is not None:

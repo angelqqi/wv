@@ -1,12 +1,12 @@
 # Watchtower Vault: acceso a la VPN desde internet (teletrabajo)
 
-Esta guía es para quien administra el servidor ya instalado. Sirve para que las personas con acceso remoto (VPN) se conecten desde su casa o desde el celular, y no solo desde la oficina.
+Esta guía es para quien administra el servidor ya instalado. Sirve para que los usuarios con acceso remoto (VPN) se conecten desde su casa o desde el celular, y no solo desde la oficina.
 
 Es **opcional y viene apagado**. Apagado, el servidor solo acepta la VPN desde la red local. Encenderlo no cambia nada más: SSH, el panel web y Samba siguen cerrados a internet. Desde afuera, quien entra por la VPN solo llega a las carpetas compartidas.
 
 ## Orden recomendado
 
-Si el servidor va a atender a personas desde internet, **configure este acceso antes de crear las cuentas VPN**. Así cada perfil `.ovpn` nace con la dirección pública y se entrega una sola vez. Si se crean cuentas primero, sus perfiles llevan la IP local y no funcionan desde afuera hasta que se regeneren y se vuelvan a entregar (ver «Encender»).
+Si el servidor va a atender a usuarios desde internet, **configure este acceso antes de crear las cuentas VPN**. Así cada perfil `.ovpn` nace con la dirección pública y se entrega una sola vez. Si se crean cuentas primero, sus perfiles llevan la IP local y no funcionan desde afuera hasta que se regeneren y se vuelvan a entregar (ver «Encender»).
 
 ## Qué hace falta antes
 
@@ -102,7 +102,7 @@ La idea es la misma en cualquier proveedor: cada pocos minutos el servidor abre 
    ```
 
    Se lee así: cada 5 minutos, como `root`, llama a la URL solo por HTTPS, espera como máximo 30 segundos, descarta la respuesta y guarda los errores en `/var/log/wv-ddns.log`. Cinco minutos es un buen equilibrio: la IP de una casa u oficina cambia pocas veces y la mayoría de los proveedores gratuitos aceptan ese ritmo.
-4. **Ajustar permisos del archivo de tarea:** `sudo chmod 644 /etc/cron.d/wv-ddns` (cron lo rechaza si lo puede escribir otra persona).
+4. **Ajustar permisos del archivo de tarea:** `sudo chmod 644 /etc/cron.d/wv-ddns` (cron lo rechaza si lo puede escribir otro usuario).
 5. **Comprobar:** pasados 5 minutos, `sudo grep wv-ddns /var/log/syslog` o `sudo journalctl -u cron -n 20` muestra que se ejecutó, y el panel del proveedor debe mostrar la hora de la última actualización. Para probarlo al instante, ejecute la línea `curl ...` a mano con `sudo`.
 6. **Dejar el servidor apuntando al nombre de dominio:** `sudo wv-internet activar mi-empresa.ejemplo.com` (sin URL, porque el aviso lo hace cron).
 
@@ -113,7 +113,7 @@ Detalles que conviene saber:
 - Una tarea en `crontab -e` de `root` también sirve, pero `/etc/cron.d/` queda más visible y es más fácil de revisar y de respaldar.
 - La clave de la URL **no debe subirse a ningún repositorio**, ni guardarse en un script suelto (por ejemplo un `.bat` o `.sh` con la URL a la vista). Si se filtró, entre al panel del proveedor y genere una nueva.
 
-Lo que se ponga en `/etc/cron.d/` o en `/etc/wv-vpn/`, la revisión de integridad (AIDE) y la auditoría lo detectan como cualquier otro cambio del sistema: aparecerá como diferencia pendiente en `sudo wv-vpn check`. Es lo esperado. Una persona administradora la revisa y la acepta (`sudo wv-aide review`, luego `sudo wv-aide accept`; ver `GUIA-AIDE.md`).
+Lo que se ponga en `/etc/cron.d/` o en `/etc/wv-vpn/`, la revisión de integridad (AIDE) y la auditoría lo detectan como cualquier otro cambio del sistema: aparecerá como diferencia pendiente en `sudo wv-vpn check`. Es lo esperado. Un usuario administrador la revisa y la acepta (`sudo wv-aide review`, luego `sudo wv-aide accept`; ver `GUIA-AIDE.md`).
 
 ## Probar
 
@@ -123,8 +123,8 @@ Lo que se ponga en `/etc/cron.d/` o en `/etc/wv-vpn/`, la revisión de integrida
 
 ## Qué cuidar
 
-- Con el puerto abierto a internet, **Fail2ban** vigila los intentos fallidos de la VPN (la cárcel `wv-openvpn`): tras 4 intentos fallidos de usuario, clave o código, bloquea esa IP **en todos los puertos durante 1 hora**. El servidor ve la IP pública real de quien se conecta. Cada persona, además, necesita su perfil, su clave y su código de 6 dígitos. Para ver o levantar un bloqueo: **Servidor → Bloqueos** en la app, o `sudo wv-vpn bloqueos` y `sudo wv-vpn desbloquear IP` (ver `GUIA-APP.md`).
-- Quien se conecta **desde dentro de la oficina usando el nombre de dominio** llega al servidor con la IP pública de la oficina, no con la suya. Si varias personas se equivocan 4 veces seguidas en ese camino, esa IP queda bloqueada 1 hora y esas conexiones no entran hasta que pase el tiempo o se levante con `unbanip`. Las personas que están fuera no se afectan.
+- Con el puerto abierto a internet, **Fail2ban** vigila los intentos fallidos de la VPN (la cárcel `wv-openvpn`): tras 4 intentos fallidos de usuario, clave o código, bloquea esa IP **en todos los puertos durante 1 hora**. El servidor ve la IP pública real de quien se conecta. Cada usuario, además, necesita su perfil, su clave y su código de 6 dígitos. Para ver o levantar un bloqueo: **Servidor → Bloqueos** en la app, o `sudo wv-vpn bloqueos` y `sudo wv-vpn desbloquear IP` (ver `GUIA-APP.md`).
+- Quien se conecta **desde dentro de la oficina usando el nombre de dominio** llega al servidor con la IP pública de la oficina, no con la suya. Si varias usuarios se equivocan 4 veces seguidas en ese camino, esa IP queda bloqueada 1 hora y esas conexiones no entran hasta que pase el tiempo o se levante con `unbanip`. Los usuarios que están fuera no se afectan.
 - **Entregue los perfiles solo a quien tenga acceso remoto.** El resto trabaja desde la oficina.
 - Si apaga el acceso (`desactivar`), los perfiles vuelven a la IP local y desde afuera ya no se conecta nadie.
 - Cada costo aparte (IP fija o dominio) es de la empresa, no del servidor; con FreeDNS gratuito no hay costo, pero el dominio es compartido y puede caducar si no se confirma cada cierto tiempo.

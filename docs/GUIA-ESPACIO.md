@@ -57,7 +57,7 @@ Archivos de tipos que suelen pesar y rara vez son trabajo de la empresa. No los 
 ls -l /srv/samba/AREA/RUTA/archivo
 ```
 
-El dueño aparece en la tercera columna (la persona que lo guardó). Para saber quién lo creó o cuándo, la auditoría lo registra: con `sudo ausearch -ts today -i` se ven los eventos del día.
+El dueño aparece en la tercera columna (el usuario que lo guardó). Para saber quién lo creó o cuándo, la auditoría lo registra: con `sudo ausearch -ts today -i` se ven los eventos del día.
 
 ## 5. Cuándo actuar
 
@@ -71,7 +71,7 @@ El dueño aparece en la tercera columna (la persona que lo guardó). Para saber 
 ## 6. Si el disco se llenó
 
 1. No reinicie ni apague el servidor: no libera nada y puede complicar el arranque.
-2. Con la cuenta inicial, identifique qué ocupa más (sección 4) y pida al área responsable que borre archivos. Los borra la propia persona desde su carpeta; los administradores no deciden qué archivo de trabajo sobra.
+2. Con la cuenta inicial, identifique qué ocupa más (sección 4) y pida al área responsable que borre archivos. Los borra el propio usuario desde su carpeta; los administradores no deciden qué archivo de trabajo sobra.
 3. Si el que se llenó es el disco del sistema (`/`), revise también los registros viejos: `sudo journalctl --no-pager --disk-usage` y `/var/backups/wv-restaurar` (los puntos de restauración se pueden quitar con `wv-restaurar quitar ID`; ver `GUIA-RESTAURAR.md`).
 4. Cuando haya espacio, compruebe con `wv-vpn check` y, si la auditoría se suspendió, revise `sudo systemctl --no-pager status auditd` y reinícielo con la cuenta inicial si hace falta.
 5. Anote qué área lo causó y acuerde con ella un límite razonable (por ejemplo, dónde guardar videos o copias grandes).
