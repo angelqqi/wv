@@ -12,6 +12,7 @@ import traceback
 
 from rich.markup import escape
 
+import avisos
 import cache
 import constantes as K
 import datos as d
@@ -31,13 +32,34 @@ def intentar(fn, defecto):
         return defecto
 
 
+def claves_por_vencer(claves):
+    ui.pantalla('Claves vencidas o por vencer')
+    r = ui.menu('Elija una cuenta', [(c['usuario'], f'{c["usuario"]} ({c["tipo"]}): ' +
+                                      (f'venció hace {-c["dias"]} días' if c['dias'] < 0 else f'vence en {c["dias"]} días')) for c in claves], buscar=True)
+    if r:
+        ficha(r)
+
+
 def pendientes():
     """[(color, texto, rótulo del atajo, acción)] en orden de importancia."""
     out = []
-    cambios = intentar(lambda: d.revision()[0], [])
-    if cambios:
-        out.append(('yellow', f'Cambios en archivos importantes ({len(cambios)}): {"; ".join(cambios)}', 'Revisar los cambios en archivos', vigilancia))
-    for c in intentar(d.claves, []):
+    server, archivos, comparado, _ = avisos.separar(intentar(lambda: d.revision()[0], []))
+    for aviso in server[:2]:
+        out.append(('yellow', avisos.corto(aviso), None, None))
+    if len(server) > 2:
+        out.append(('yellow', f'Otros avisos del servidor: {len(server) - 2}', None, None))
+    if archivos:
+        fecha = f' (comparado {comparado})' if comparado else ''
+        out.append(('yellow', f'Cambios en archivos importantes: {len(archivos)} grupo(s){fecha}', 'Revisar los cambios en archivos', vigilancia))
+    elif server:
+        out[-1] = (*out[-1][:2], 'Ver los avisos del servidor', vigilancia)
+    claves = intentar(d.claves, [])
+    if len(claves) > 1:     # una sola línea: con muchas cuentas no crece
+        vencidas = sum(c['dias'] < 0 for c in claves)
+        out.append(('red' if vencidas else 'yellow', f'Claves vencidas o por vencer: {len(claves)} cuentas ({vencidas} ya vencidas)',
+                    'Ver las claves por vencer', lambda: claves_por_vencer(claves)))
+        claves = []
+    for c in claves:
         cuando = f'venció hace {-c["dias"]} días' if c['dias'] < 0 else f'vence en {c["dias"]} días'
         out.append(('red' if c['dias'] < 0 else 'yellow', f'Clave de {c["usuario"]} ({c["tipo"]}): {cuando}',
                     f'Ver la ficha de {c["usuario"]}', lambda u=c['usuario']: ficha(u)))
@@ -74,14 +96,15 @@ def inicio():
             ui.avisar('Consulta cancelada.', 'yellow')
         activas = [p for p in personas if p['estado'] == 'activo']
         ui.pantalla('Inicio', datos=True)
+        opciones = [*[(f'p{i}', '→ ' + x[2]) for i, x in enumerate(lista) if x[2]],
+                    ('u', 'Usuarios'), ('n', 'Nuevo usuario'), ('a', 'Áreas y carpetas'), ('v', 'Vigilancia'), ('s', 'Servidor'), ('?', 'Ayuda'), ('x', 'Salir')]
         if leido:
             ui.con.print(f'[b bright_cyan]{len(activas)}[/] usuarios activos · [b bright_cyan]{sum(p["ip_vpn"] != "-" for p in activas)}[/] con acceso remoto')
-            ui.panel('\n'.join(f'[{color}]•[/] {escape(texto)}' for color, texto, _, _ in lista) or '[green]Nada pendiente.[/]',
-                     titulo='Pendiente', color='yellow' if lista else 'green')
+            if ui.panel('\n'.join(f'[{color}]•[/] {escape(texto)}' for color, texto, _, _ in lista) or '[green]Nada pendiente.[/]',
+                        titulo='Pendiente', color='yellow' if lista else 'green', reservar=len(opciones) + 9):
+                opciones.insert(0, ('todo', 'Ver todos los pendientes'))
         else:
             ui.panel('Sin leer. F5 o Ctrl+R para leer.', titulo='Pendiente', color='yellow')
-        opciones = [*[(f'p{i}', '→ ' + x[2]) for i, x in enumerate(lista)],
-                    ('u', 'Usuarios'), ('n', 'Nuevo usuario'), ('a', 'Áreas y carpetas'), ('v', 'Vigilancia'), ('s', 'Servidor'), ('?', 'Ayuda'), ('x', 'Salir')]
         try:
             r = ui.menu('Menú principal', opciones, volver=None, recarga=True)
         except ui.Atras:        # Esc en el menú principal: salir solo si se confirma
@@ -96,7 +119,9 @@ def inicio():
         if r == 'x':
             return
         try:
-            if r.startswith('p'):
+            if r == 'todo':
+                ui.leer_texto('Pendiente', [f'• {x[1]}' for x in lista])
+            elif r.startswith('p'):
                 lista[int(r[1:])][3]()
             else:
                 {'u': usuarios, 'n': alta, 'a': areas, 'v': vigilancia, 's': servidor.servidor,

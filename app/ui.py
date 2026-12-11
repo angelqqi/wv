@@ -75,7 +75,7 @@ def si(pregunta, inicial=False):
 def confirmar(titulo, texto, escribir=None, aceptar='Sí, aplicar', persona=None):
     """True solo si se acepta. Con `escribir` hay que teclear esa palabra. Esc o dejarlo vacío cancela."""
     lineas = texto.split('\n')
-    if len(lineas) > con.height - 14:       # vista previa larga: se lee por páginas antes de decidir
+    if len(partir(lineas)) > con.height - 14:       # vista previa larga: se lee por páginas antes de decidir
         leer_texto(titulo, texto, salir='Continuar')
         texto = f'{lineas[0]}\n(el detalle se acaba de mostrar)'
     pantalla(titulo)
@@ -92,9 +92,15 @@ def confirmar(titulo, texto, escribir=None, aceptar='Sí, aplicar', persona=None
         return False
 
 
+def partir(texto):
+    """Texto (o lista de líneas) cortado al ancho de la terminal."""
+    lineas = texto if isinstance(texto, list) else texto.split('\n')
+    return [t.plain.rstrip() for linea in lineas for t in (Text(linea).wrap(con, con.width) or [Text()])]
+
+
 def leer_texto(titulo, texto, salir='‹ Volver'):
     """Texto de cualquier largo, por páginas (la pantalla de la app no tiene barra de desplazamiento)."""
-    lineas = texto if isinstance(texto, list) else texto.split('\n')
+    lineas = partir(texto)
     pag = 0
     while True:
         alto = max(5, con.height - 9)
@@ -168,6 +174,14 @@ def aplicar(herramienta, *args, stdin='', json_=True, aviso='Listo.'):
     return r
 
 
-def panel(texto, titulo='', color=tema.MARCO):
-    con.print(Panel(tema.ficha(texto), title=f'[{tema.TITULO}] {titulo} [/]' if titulo else None,
+def panel(texto, titulo='', color=tema.MARCO, reservar=None):
+    """reservar=filas que ocupa el resto de la pantalla: el recuadro se corta para caber y devuelve True."""
+    t, cortado = tema.ficha(texto), False
+    if reservar is not None:
+        lineas, alto = t.wrap(con, con.width - 6), max(3, con.height - reservar)
+        if len(lineas) > alto:
+            t, cortado = Text('\n').join(lineas[:alto - 1]), True
+            t.append(f'\n… y {len(lineas) - alto + 1} líneas más', style='dim')
+    con.print(Panel(t, title=f'[{tema.TITULO}] {titulo} [/]' if titulo else None,
                     border_style=color, expand=False, padding=(0, 2)))
+    return cortado

@@ -1,4 +1,7 @@
 """Vigilancia: cambios en archivos (integridad) y quién entró y cuándo."""
+from rich.markup import escape
+
+import avisos
 import constantes as K
 import datos as d
 import ui
@@ -8,18 +11,27 @@ def vigilancia():
     while True:
         cambios = ui.leer(d.revision)[0]
         ui.pantalla('Vigilancia', datos=True)
-        if cambios:
-            ui.panel('\n'.join(cambios), titulo=f'{len(cambios)} aviso(s) sobre archivos importantes', color='yellow')
+        server, archivos, comparado, consejo = avisos.separar(cambios)
+        lineas = []
+        if server:
+            lineas += ['Servidor:', *[f'• {x}' for x in server]]
+        if archivos:
+            lineas += [f'Archivos (comparado {comparado}):' if comparado else 'Archivos:', *[f'• {x}' for x in archivos]]
+            lineas += [consejo] if consejo else []
         else:
             ui.con.print('Sin cambios en archivos desde la última revisión.', style='green')
-        r = ui.menu('¿Qué quiere hacer?', [*([('revisar', 'Revisar y aprobar los cambios')] if cambios else []),
+        cortado = bool(lineas) and ui.panel(escape('\n'.join(lineas)), titulo='Avisos', color='yellow', reservar=13)
+        r = ui.menu('¿Qué quiere hacer?', [*([('todo', 'Ver todos los avisos')] if cortado else []),
+                                           *([('revisar', 'Revisar y aprobar los cambios')] if archivos else []),
                                            ('comparar', 'Comparar ahora'), ('accesos', 'Ver accesos'), ('que', '¿Qué es esto?')], recarga=True)
         if r is None:
             return
         if r is ui.RECARGAR:
             continue
         try:
-            if r == 'que':
+            if r == 'todo':
+                ui.leer_texto('Avisos', lineas)
+            elif r == 'que':
                 ui.leer_texto('Integridad de archivos', K.QUE_ES)
             elif r == 'comparar':
                 ui.leer_texto('Comparación con la foto guardada', ui.leer(d.comparar)['salida'])
