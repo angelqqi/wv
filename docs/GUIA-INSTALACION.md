@@ -14,6 +14,7 @@ El uso diario del servidor está en [la guía de la app](GUIA-APP.md).
 8. [Paso 6: cerrar la cuenta de instalación](#cerrar-la-cuenta-de-instalación-no-se-puede-omitir)
 9. [Paso 7: terminar y comprobar](#paso-7-terminar-y-comprobar)
 10. [Referencia](#referencia) y [si algo falla](#si-algo-falla)
+11. [Comandos de las herramientas](#comandos-de-las-herramientas): todo lo que hace la app también se hace desde la terminal
 
 ## Antes de empezar
 
@@ -33,6 +34,19 @@ El uso diario del servidor está en [la guía de la app](GUIA-APP.md).
 | `IP_SERVIDOR` | la IP fija elegida, por ejemplo `192.168.1.10` |
 | `CUENTA_INICIAL` | cuenta creada al instalar Ubuntu |
 | `USUARIO` | nombre de la persona de TI: inicial y apellido, en minúsculas y sin tildes (`mperez`) |
+
+### PC de administración
+
+Puede ser Linux, macOS o Windows 10/11. En el PC solo se ejecutan `ssh` y `ssh-keygen`; todo lo demás se hace dentro del servidor.
+
+| Programa en el PC | Para qué | Cómo comprobarlo |
+|---|---|---|
+| Cliente **OpenSSH** (`ssh`, `ssh-keygen`) | Entrar al servidor y crear la llave del administrador | `ssh -V`. Viene incluido en Windows 10 y 11 recientes, en macOS y en Linux |
+| Cliente **OpenVPN 2.6 o superior** | Conectarse a la VPN con el perfil `.ovpn` de cada persona | `openvpn --version`. En Windows, **OpenVPN Community** (el programa «OpenVPN GUI»): `https://openvpn.net/community-downloads/` |
+
+El perfil de la VPN fija la huella del certificado del servidor (`peer-fingerprint`), que los clientes OpenVPN anteriores a 2.6 no entienden. La versión 2.6 o superior vale para **cada equipo o celular** que use la VPN, no solo para el del administrador.
+
+En Windows, use **PowerShell** (o Windows Terminal); `cmd` no sirve para los comandos de esta guía.
 
 ## Orden de las etapas y por qué
 
@@ -118,9 +132,11 @@ Las preguntas salen una por una. **Enter** acepta el valor que aparece; si un da
 | Dirección IP fija, con máscara | `IP_SERVIDOR/24` |
 | Puerta de enlace | Enter, si muestra la IP del router |
 | Servidores DNS | Enter |
-| Zona horaria | Enter para Chile continental |
+| Zona horaria | Enter para Chile continental (`America/Santiago`) |
 | Cuenta creada al instalar Ubuntu | Enter |
 | IP del PC de administración | la IP de su PC |
+
+**Otra zona horaria.** Escriba su nombre completo en lugar de `America/Santiago`, por ejemplo `America/Punta_Arenas` (Magallanes) o `Pacific/Easter` (Isla de Pascua). Acepta cualquier zona válida, pero la pregunta no autocompleta ni muestra la lista: para verla, en otra terminal del servidor, `timedatectl list-timezones` (con `| grep Chile` para filtrar). Si el nombre no existe, el cuadro lo avisa y vuelve a preguntar.
 
 ![Pregunta: interfaz de red](img/instalacion/pregunta-interfaz.png)
 
@@ -266,14 +282,27 @@ En este momento solo entra por la red la **cuenta inicial**. Se va a crear una p
 
 ### 5.1 Crear la llave en el PC del administrador
 
-La llave son dos archivos. El **privado** identifica a la persona y nunca sale de su PC. El **público** (termina en `.pub`) se copia al servidor. En una terminal del PC (Linux, macOS o Windows):
+La llave son dos archivos. El **privado** identifica a la persona y nunca sale de su PC. El **público** (termina en `.pub`) se copia al servidor. En una terminal del PC:
+
+**Linux o macOS:**
 
 ```bash
+mkdir -p ~/.ssh
 ssh-keygen -t ed25519 -C adm-USUARIO -f ~/.ssh/wv_admin
 cat ~/.ssh/wv_admin.pub
 ```
 
-`ssh-keygen` pide una **frase de protección**: escriba una, o cualquiera que copie el archivo podrá entrar. Copie la línea completa que muestra el segundo comando; empieza con `ssh-ed25519`. Si avisa que el archivo ya existe, no lo sobrescriba: use otro nombre después de `-f`.
+**Windows** (en PowerShell):
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.ssh"
+ssh-keygen -t ed25519 -C adm-USUARIO -f "$HOME\.ssh\wv_admin"
+Get-Content "$HOME\.ssh\wv_admin.pub"
+```
+
+En Windows escriba la ruta con `$HOME`: PowerShell no convierte `~` en la carpeta personal cuando se lo pasa a `ssh-keygen`, y la llave no se crea.
+
+`ssh-keygen` pide una **frase de protección**: escriba una, o cualquiera que copie el archivo podrá entrar. Copie la línea completa que muestra el último comando; empieza con `ssh-ed25519`. Si avisa que el archivo ya existe, no lo sobrescriba: use otro nombre después de `-f`.
 
 ### 5.2 Abrir la app
 
@@ -439,3 +468,256 @@ Todo lo demás se hace desde la **consola del servidor** con la cuenta inicial.
 - El registro completo está en `/var/log/wv-install.log`.
 - Si una confirmación llegó tarde, el cambio ya se deshizo: repita la etapa. En la etapa 02, entre por `IP_ACTUAL`.
 - Antes de repetir etapas en un servidor en uso, el instalador nombra los servicios que reiniciará: hágalo en un horario tranquilo.
+
+## Comandos de las herramientas
+
+**Todo lo que hace la app también se puede hacer desde la terminal.** La app no tiene poderes propios: cada pantalla lee los datos con la opción `--json` y cada cambio lo hace el mismo comando que se describe aquí. Sirve para trabajar sin la app (por ejemplo si no abre), para repetir una tarea o para automatizarla.
+
+Los comandos se ejecutan **en el servidor**, conectado por SSH como `adm-USUARIO`, con `sudo`. En los ejemplos, `USUARIO` es la persona registrada (sin el prefijo `adm-`) y `NOMBRE` es el nombre de un área. Cada herramienta pide confirmación antes de cambiar algo, registra qué cuenta lo hizo y se deshace completa si una parte falla. Solo una herramienta modifica el sistema a la vez: si hay otra en curso, la segunda espera o avisa.
+
+### Opciones que se repiten
+
+| Opción | Dónde | Efecto |
+|---|---|---|
+| `--yes` | `wv-vpn`, `wv-restaurar`, `wv-install --cerrar-cuenta-inicial` | No pregunta antes de aplicar |
+| `--json` | `wv-vpn`, `wv-aide`, `wv-access`, `wv-restaurar`, `wv-install --estado`, `wv-setip --actual` y `--comprobar` | Entrega un solo objeto JSON (`ok`, `datos`, `salida`): lo lee la app y sirve para scripts propios |
+| `--force` | `wv-vpn` | Permite operaciones protegidas, como cambiar a una persona que tiene cuenta de administración |
+| `--plan` | `wv-vpn` (áreas) | Muestra qué cambiaría y termina sin modificar nada |
+| `--help` | las herramientas en Python | Lista las opciones del comando |
+
+### Qué comando hace cada cosa de la app
+
+| En la app | Comando |
+|---|---|
+| Personas: Nuevo usuario | `wv-vpn add` |
+| Ficha: Editar datos | `wv-vpn edit` |
+| Ficha: Cambiar de área | `wv-vpn setrole` |
+| Ficha: Nueva clave VPN, Nueva clave (carpetas) | `wv-vpn passwd`, `wv-vpn smb-passwd` |
+| Ficha: Perfil VPN | `wv-vpn profile` |
+| Ficha: Nuevo QR | `wv-vpn otp-reset` |
+| Ficha: Dar o quitar acceso remoto | `wv-vpn vpn-add`, `wv-vpn vpn-del` |
+| Ficha: Crear cuenta de administración, nueva clave | `wv-vpn admin-add`, `wv-vpn admin-passwd` |
+| Ficha: Quitar o devolver acceso | `wv-vpn disable`, `wv-vpn enable` |
+| Ficha: Eliminar la cuenta | `wv-vpn del` |
+| Áreas y carpetas | `wv-vpn area-add`, `area-set`, `area-del`, `shares-sync` |
+| Vigilancia: Revisar y aprobar, Comparar ahora | `wv-aide review` y `accept`, `wv-aide check` |
+| Vigilancia: reportes de accesos | `wv-access report` |
+| Servidor: Acceso desde internet | `wv-internet` |
+| Servidor: Correo de avisos, Horario y feriados | `wv-access set mail`, `wv-access set access`, `wv-access holiday` |
+| Servidor: Certificado de la VPN | `wv-vpn cert` |
+| Servidor: Red del servidor | `wv-setip` |
+| Servidor: Plazos de vencimiento | `wv-vpn plazos` |
+| Servidor: Bloqueos | `wv-vpn bloqueos`, `wv-vpn desbloquear` |
+| Servidor: Integridad de archivos | `wv-aide` |
+| Servidor: Puntos de restauración | `wv-restaurar` |
+| Servidor: Instalación | `wv-install` |
+| Inicio: avisos | `wv-vpn check` |
+
+### `wv-app`
+
+`sudo wv-app` abre la app. No tiene opciones.
+
+### `wv-vpn`: personas, VPN, áreas y administradores
+
+Forma general: `sudo wv-vpn SUBCOMANDO [argumentos] [--yes] [--force] [--json]`.
+
+**Consultar (no cambia nada)**
+
+| Subcomando | Qué muestra |
+|---|---|
+| `list` | Tabla: usuario, rol, IP de VPN, estado, estado de Samba, vencimiento de clave |
+| `show USUARIO` | Ficha completa de la persona |
+| `roles`, `rolenames` | Los roles con su grupo, bloque de IP y puertos; solo los nombres |
+| `names`, `used-names` | Las personas registradas; todos los nombres alguna vez usados (incluidos los eliminados, que no se pueden reutilizar) |
+| `areas` | Las áreas, cuántas personas tienen y qué grupos entran (`grupo:ro` o `grupo:rw`) |
+| `claves [--todas]` | Contraseñas próximas a vencer; con `--todas`, todas las que vencen |
+| `bloqueos` | Direcciones bloqueadas por Fail2ban y cuentas `adm-` bloqueadas, con los minutos que faltan |
+| `check [--quick]` | Revisión completa del servidor. Cada línea `PROBLEM:` es una falla y `note:` un aviso; termina con `check: N problem(s)` y sale con error si N no es 0. Con `--quick` no compara los archivos ahora: muestra la última comparación de integridad |
+
+**Personas**
+
+| Subcomando | Qué hace |
+|---|---|
+| `add USUARIO --role ROL [--ip IP] [--vpn yes\|no]` | Da de alta a la persona: cuenta de uso diario, clave de carpetas y, si corresponde, VPN. `ROL` es su área (o `sistemas`, `direccion`). Pregunta el nombre completo y el correo. `--vpn` da o no acceso remoto a quien está en un área; `sistemas` y `direccion` siempre lo tienen. `--ip` pide una IP del bloque del rol. Muestra **una sola vez** las claves y el QR |
+| `edit USUARIO` | Cambia el nombre y el correo |
+| `setrole USUARIO ROL [--vpn yes\|no]` | Cambia de área. Si deja `sistemas` o `direccion`, hay que indicar `--vpn` |
+| `disable USUARIO`, `enable USUARIO` | Suspende o reactiva a la persona (bloquea su clave, carpetas y VPN) |
+| `del USUARIO` | Baja definitiva. El nombre queda reservado |
+| `passwd USUARIO` | Clave nueva de la VPN, mostrada una vez |
+| `smb-passwd USUARIO` | Clave nueva de las carpetas compartidas, mostrada una vez |
+| `smb-disable USUARIO` | Quita las carpetas sin tocar la VPN (`enable` lo revierte) |
+| `otp-reset USUARIO` | Nuevo secreto del código de 6 dígitos y nuevo QR |
+| `key-rotate USUARIO` | Nueva llave de la VPN y nuevo perfil; el perfil anterior deja de funcionar |
+| `profile USUARIO [--print]` | Regenera el archivo `.ovpn`. Con `--print` lo escribe solo por pantalla, para guardarlo con `> USUARIO.ovpn` |
+
+**VPN y reglas de firewall por persona**
+
+| Subcomando | Qué hace |
+|---|---|
+| `vpn-add USUARIO [--ip IP]` | Da acceso remoto: IP del bloque del rol, llave, clave, segundo factor y perfil |
+| `vpn-del USUARIO` | Quita el acceso remoto. No se permite en los roles que siempre lo tienen |
+| `setip USUARIO IP` | Cambia la IP de VPN dentro del bloque; se aplica en la siguiente conexión |
+| `fw add\|del USUARIO PUERTO` | Agrega o quita una excepción de firewall para la IP de la persona (por ejemplo `22/tcp`) |
+| `fw-sync`, `webmin-sync` | Reconstruyen las reglas de firewall y los permisos de Webmin desde la configuración |
+
+**Cuentas de administración**
+
+| Subcomando | Qué hace |
+|---|---|
+| `admin-add USUARIO --pubkey ARCHIVO` | Crea `adm-USUARIO`. `ARCHIVO` es un archivo del servidor que contiene la llave pública (una línea `ssh-ed25519 ...`); la app, en cambio, la recibe pegada en pantalla |
+| `admin-passwd USUARIO` | Clave nueva para `sudo` y el panel web |
+| `admin-del USUARIO` | Elimina la cuenta de administración |
+| `desbloquear IP\|CUENTA` | Levanta el bloqueo de una IP o de una cuenta `adm-` (ver `bloqueos`) |
+
+**Áreas y carpetas.** Estos comandos reinician Samba: los archivos abiertos en ese momento se desconectan, y el comando lo avisa antes.
+
+| Subcomando | Qué hace |
+|---|---|
+| `area-add NOMBRE [--grupo G --nivel ro\|rw]...` | Crea el área: grupo, carpeta, permisos y recurso compartido. Cada `--grupo` lleva su `--nivel`; sin ellos, solo entra el área |
+| `area-set NOMBRE --grupo G --nivel none\|ro\|rw ...` | Cambia quién entra a la carpeta (`none` quita el acceso). Varios cambios en un solo reinicio |
+| `area-del NOMBRE` | Retira el área; sus archivos quedan guardados en `/srv/samba/_archivo` |
+| `shares-sync` | Reaplica carpetas, permisos y recursos desde la configuración, sin borrar nada |
+
+Todos aceptan `--plan` (muestra el cambio y termina) y `--yes`. Ejemplo: `sudo wv-vpn area-add finanzas --grupo direccion --nivel ro --plan`.
+
+**Plazos y certificado**
+
+| Subcomando | Qué hace |
+|---|---|
+| `plazos [grupo.dato=días ...]` | Sin valores, muestra los plazos vigentes de vencimiento de claves; con valores, los cambia dentro de los límites permitidos |
+| `cert estado` | Vigencia, huella y fase de la renovación del certificado de la VPN |
+| `cert preparar` | Crea el certificado nuevo; el servidor acepta las dos huellas |
+| `cert entregado USUARIO...` | Marca los perfiles ya entregados con la huella nueva |
+| `cert cambiar` | El servidor pasa al certificado nuevo |
+| `cert deshacer` | Vuelve al certificado anterior |
+| `cert cerrar` | Cierra la renovación y retira la huella antigua |
+| `cert descartar` | Cancela una renovación preparada |
+| `cert plantilla` | Muestra la plantilla de perfil |
+
+El procedimiento completo, con los plazos, está en [renovar el certificado de la VPN](GUIA-RENOVAR-CERTIFICADO-VPN.md).
+
+### `wv-aide`: integridad de archivos
+
+| Subcomando | Qué hace |
+|---|---|
+| `init` | Crea la base de referencia inicial (la etapa 16 la ejecuta) |
+| `check [--summary]` | Compara el sistema con la base; no cambia nada. `--summary`: solo el resumen |
+| `review` | Compara y muestra los cambios pendientes de aprobar |
+| `accept` | Aprueba los cambios revisados y actualiza la base |
+| `history` | Quién creó o actualizó la base |
+| `show-config` | Qué se vigila: grupos, rutas y exclusiones |
+| `health [--cached]` | Problemas de integridad (los usa `wv-vpn check`); `--cached` usa la última comparación |
+| `set CLAVE=VALOR ...` | Cambia valores del archivo de ajustes |
+| `group NOMBRE on\|off` | Activa o desactiva un grupo de reglas |
+| `path add\|del GRUPO RUTA` | Agrega o quita una ruta vigilada de un grupo |
+| `exclude add\|del RUTA` | Agrega o quita una exclusión |
+| `apply` | Aplica los ajustes a las reglas de AIDE |
+
+`set`, `group`, `path` y `exclude` solo preparan el cambio; con `--apply` se aplica enseguida.
+
+### `wv-access`: accesos, horario y avisos
+
+| Subcomando | Qué hace |
+|---|---|
+| `report [--days N] [--user USUARIO] [--off-hours] [--save]` | Informe de accesos (por defecto, el último día; `N` de 1 a 99). `--off-hours`: solo fuera de horario. `--save`: guarda una copia |
+| `show-config` | Horario, umbrales, correo y feriados vigentes |
+| `set access CLAVE=VALOR ... [--apply]` | Cambia el horario y los umbrales |
+| `set mail CLAVE=VALOR ... [--apply]` | Cambia los ajustes del correo de avisos |
+| `set-password` | Guarda la clave de la cuenta de correo (se escribe sin que se vea) |
+| `test-mail` | Envía un correo de prueba |
+| `holiday list\|add\|del FECHA [NOMBRE]` | Feriados que se tratan como fuera de horario |
+| `scan`, `apply`, `health` | Revisar accesos nuevos (lo hace el temporizador), aplicar la configuración, y problemas para `wv-vpn check` |
+
+### `wv-restaurar`: puntos de restauración
+
+| Subcomando | Qué hace |
+|---|---|
+| `crear [--nota TEXTO]` | Guarda una copia de la configuración (la nota admite hasta 120 caracteres) |
+| `listar`, `historial` | Los puntos guardados; quién creó, restauró o borró puntos |
+| `restaurar ID` | Devuelve la configuración al punto indicado |
+| `quitar ID` | Borra un punto |
+
+Restaurar devuelve solo la configuración, no los archivos de las carpetas compartidas. Ver [la guía de restaurar](GUIA-RESTAURAR.md).
+
+### `wv-internet`: acceso desde internet
+
+| Subcomando | Qué hace |
+|---|---|
+| `estado`, `verificar` | Si el acceso está activo y a qué dirección apunta; comprueba que la dirección resuelva a la IP pública |
+| `activar DIRECCION [URL\|-]` | Habilita la VPN desde internet para esa dirección. `URL` es la del actualizador de DNS; como lleva una clave, con `-` se escribe por la entrada estándar en lugar de ir en el comando |
+| `desactivar` | Cierra el acceso desde internet |
+| `aplicar`, `actualizar` | Reaplica la configuración guardada; ejecuta el actualizador de DNS |
+| `plantilla` | Reescribe la plantilla de perfil con la dirección configurada |
+| `validar` | Revisa el archivo de ajustes |
+
+Ver [acceso desde internet](GUIA-ACCESO-INTERNET.md).
+
+### `wv-setip`: red del servidor
+
+| Uso | Qué hace |
+|---|---|
+| `sudo wv-setip` | Pregunta los datos y aplica la red nueva |
+| `--actual` | Muestra la red vigente |
+| `--comprobar IP/MASCARA ROUTER DNS PC` | Verifica los datos sin aplicar nada |
+| `--aplicar IP/MASCARA ROUTER DNS PC` | Aplica la red nueva. Si no se confirma en 300 segundos, vuelve sola a la anterior |
+| `--confirmar` | Confirma el cambio desde una conexión **nueva** |
+| `--revertir` | Vuelve a la configuración anterior |
+
+`DNS` va separado por comas (o `-` para dejar el actual) y `PC` es la IP del PC de administración (o `-`). `--activar` lo ejecuta un temporizador del sistema; no se usa a mano.
+
+### `wv-install`: instalación
+
+| Parámetro | Qué hace |
+|---|---|
+| (sin parámetros) | Ejecuta o continúa las etapas pendientes |
+| `--estado [--json]` | Etapas hechas y pendientes |
+| `--datos` | Vuelve a preguntar los datos del paso 3 |
+| `--confirmar` | Confirma una etapa que dejó un cambio esperando confirmación |
+| `--etapa NN` | Ejecuta o repite una sola etapa |
+| `--plazo SEG` | Cambia el tiempo para confirmar (por defecto, 300 segundos) |
+| `--cerrar-cuenta-inicial [--yes]` | Cierra la cuenta inicial (paso 6) |
+
+Una cuenta `adm-` solo puede ejecutar `--estado`, `--confirmar`, `--cerrar-cuenta-inicial`, `--etapa 16` y `--etapa 17`. El resto se ejecuta con la cuenta inicial, en la consola del servidor.
+
+### Herramientas de la consola del servidor
+
+Se instalan en `/usr/local/sbin`, pueden repetirse sin problema y se ejecutan como root (con la cuenta inicial en la consola); `wv-vpn check` avisa cuándo conviene repetirlas. Solo `wv-cert-policy` está en la lista de `sudo` de `adm-`.
+
+| Herramienta | Qué hace |
+|---|---|
+| `wv-pw-policy` | Valida los plazos de contraseñas de `/etc/wv-vpn/passwords.json` y los entrega como `max min warn inactive` |
+| `wv-pw-aging` | Aplica el vencimiento de contraseñas a las cuentas. No cambia nada si alguna quedaría vencida de inmediato |
+| `wv-cert-policy` | Valida los plazos del certificado de `/etc/wv-vpn/cert.json` (vigencia de 365 a 825 días, aviso de 30 a 180) |
+| `wv-log-retention` | Retención de 13 semanas en los registros del sistema y del firewall |
+| `wv-webmin-logs` | Rotación de 13 semanas de los registros de Webmin; hay que recargar Webmin después |
+| `wv-webmin-no-root` | Impide entrar a Webmin como root; hay que recargar Webmin después y repetirla tras actualizar Webmin |
+| `wv-mail` | Envía el correo de avisos (`send --subject ASUNTO`, el texto por la entrada estándar) o valida su configuración (`check-config`). Lo usa `wv-access`; no se ejecuta a mano con `sudo` desde `adm-` |
+
+### Ejemplos
+
+Alta de una persona con acceso remoto, y su perfil de VPN:
+
+```bash
+sudo wv-vpn add USUARIO --role NOMBRE --vpn yes
+sudo wv-vpn profile USUARIO --print > USUARIO.ovpn
+```
+
+Crear un área donde `direccion` solo ve, mostrando antes el cambio:
+
+```bash
+sudo wv-vpn area-add NOMBRE --grupo direccion --nivel ro --plan
+sudo wv-vpn area-add NOMBRE --grupo direccion --nivel ro
+```
+
+Revisar y aprobar un cambio legítimo en los archivos vigilados:
+
+```bash
+sudo wv-aide review
+sudo wv-aide accept
+```
+
+Guardar un punto de restauración antes de un cambio:
+
+```bash
+sudo wv-restaurar crear --nota "antes de cambiar el área"
+```
