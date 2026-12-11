@@ -290,7 +290,7 @@ Pide la contraseña de la cuenta inicial para entrar y otra vez para `sudo`. Se 
 ### 5.3 Crear la persona de TI
 
 1. Elija **Nuevo usuario**.
-2. Escriba el usuario (`USUARIO`), el nombre completo y el correo.
+2. Escriba el usuario (`USUARIO`), el nombre completo y el correo (opcional).
 3. Como área elija **`sistemas`**: solo estas personas pueden tener cuenta de administración.
 4. Revise el resumen y elija **Crear**.
 

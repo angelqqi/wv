@@ -47,7 +47,7 @@ La lista muestra área, si tiene acceso remoto, estado y vencimiento de la clave
 
 ### Nuevo usuario
 
-Pide el usuario (3 a 20 letras minúsculas o números, empieza con letra; no se pueden reutilizar nombres), el nombre completo, el correo y el área. Para un área de la empresa pregunta además si podrá entrar desde fuera (lo normal es **No**).
+Pide el usuario (3 a 20 letras minúsculas o números, empieza con letra; no se pueden reutilizar nombres), el nombre completo, el correo (opcional, puede dejarse vacío) y el área. Para un área de la empresa pregunta además si podrá entrar desde fuera (lo normal es **No**).
 
 ![Elegir el área](img/app/usuario-nuevo-area.png)
 
@@ -88,7 +88,7 @@ La clave de la VPN vence al año; la fecha aparece en la lista.
 | Nuevo QR | Código nuevo para el teléfono; el anterior deja de servir |
 | Perfil VPN | Vuelve a entregar el archivo `.ovpn` (no cambia llaves) |
 | Dar acceso remoto | Para quien no tiene VPN; entrega clave, QR y perfil |
-| Editar datos | Nombre y correo |
+| Editar datos | Nombre y correo (borrar el correo lo quita) |
 | Cambiar de área | Cambia las carpetas a las que tiene acceso |
 | Crear cuenta de administración | Solo área `sistemas` |
 | **Zona delicada** | |

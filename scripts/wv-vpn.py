@@ -9,7 +9,7 @@ VPN adds: unix password (PAM) + TOTP + fixed IP in its block (ccd) + personal tl
 Firewall = fixed UFW rules per block (sistemas, direccion, remotos); per-IP rules only for exceptions (`fw`).
 Person data lives in a root-only registry; logs carry usernames only.
 It is never passed as an argument (sudo logs the whole command line): `add` and `edit` ask for it,
-or read it from stdin, one line each: full name, email (`edit`: empty line = keep).
+or read it from stdin, one line each: full name, email (optional in `add`; `edit`: empty line = keep, "-" removes the email).
 `add` records by itself which account ran it (registered_by); `edit` never changes it.
 Server admins get a second account adm-<user> (shell, sudo via wv-admin, own SSH key, own Webmin user;
 no Samba, no VPN), only for people with role sistemas, linked to the same registry record.
@@ -487,20 +487,24 @@ PERSON_FIELDS = (('name', 'Full name', 'name'), ('email', 'Institutional email',
 
 
 def read_person(required):
-    """Ask on a terminal, else read 2 lines from stdin. Returns only the validated non-empty fields."""
+    """Ask on a terminal, else read 2 lines from stdin. Returns only the validated non-empty fields.
+    The email is optional; when editing, "-" removes it (returned as '')."""
     tty, out = sys.stdin.isatty(), {}
     for key, prompt, label in PERSON_FIELDS:
         if tty:
-            print(f"{prompt}{'' if required else ' (vacío = mantener)'}: ", end='', file=sys.stderr, flush=True)
+            nota = (' (opcional)' if key == 'email' else '') if required else ' (vacío = mantener)'
+            print(f'{prompt}{nota}: ', end='', file=sys.stderr, flush=True)
         try:
             line = sys.stdin.readline()
         except UnicodeError:
             die(f'{label} no válido: la entrada no es UTF-8')
         if not line:
             die('faltan los datos de la persona por la entrada estándar (2 líneas: nombre completo y correo)')
-        if line.strip():
+        if key == 'email' and not required and line.strip() == '-':
+            out[key] = ''
+        elif line.strip():
             out[key] = clean_email(line) if key == 'email' else clean_person(label, line)
-        elif required:
+        elif required and key != 'email':
             die(f'{label} es obligatorio')
     return out
 

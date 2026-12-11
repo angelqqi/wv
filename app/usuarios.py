@@ -11,7 +11,7 @@ import ui
 
 
 def correo_ok(x):
-    return None if K.CORREO.fullmatch(x) else 'El correo no es válido.'
+    return None if not x or K.CORREO.fullmatch(x) else 'El correo no es válido.'
 
 
 def nombre_ok(x):
@@ -55,10 +55,10 @@ def alta():
     ui.pantalla('Nuevo usuario')
     u = ui.pedir_texto('Usuario', validar=usuario_ok)
     nombre = ui.pedir_texto('Nombre completo', validar=nombre_ok)
-    correo = ui.pedir_texto('Correo', validar=correo_ok)
+    correo = ui.pedir_texto('Correo (opcional)', validar=correo_ok)
     area = ui.menu('Área o rol', [(r, r if r in K.FIJOS else f'{r} (área)') for r in areas], volver=None)
     remoto = area in K.FIJOS or ui.si('¿Podrá entrar desde fuera (VPN)?')
-    if not ui.confirmar('Crear el usuario', f'Usuario: {u}\nNombre: {nombre}\nCorreo: {correo}\nÁrea: {area}\nRemoto: {"sí" if remoto else "no"}',
+    if not ui.confirmar('Crear el usuario', f'Usuario: {u}\nNombre: {nombre}\nCorreo: {correo or "-"}\nÁrea: {area}\nRemoto: {"sí" if remoto else "no"}',
                         aceptar='Crear'):
         return
     extra = ['--vpn', 'yes'] if remoto and areas[area]['vpn'] == 'con_opcion' else []
@@ -78,7 +78,7 @@ def ficha(u):
         puede_admin = activa and remoto and p['role'] == K.ROL_ADMIN
         quien = f'{p.get("name", u)} ({u})'
         ui.pantalla('Usuarios · ' + u, datos=True)
-        ui.panel(f'Área:     {escape(p["role"])}\nCorreo:   {escape(p.get("email", "-"))}\n'
+        ui.panel(f'Área:     {escape(p["role"])}\nCorreo:   {escape(p.get("email") or "-")}\n'
                  f'Estado:   {"activa" if activa else "sin acceso"}\n'
                  f'Remoto:   {"desde " + p["ip"] if remoto else "no"}{" (siempre, por su área)" if fijo else ""}'
                  + (f'\nAdmin:    {escape(admin) + " · clave vence " + escape(p.get("admin_password_expires", "-")) if admin != "no" else "sin cuenta"}'
@@ -125,9 +125,11 @@ def hacer(accion, u, p, quien, roles):
     elif accion == 'editar':
         ui.pantalla('Editar a ' + quien)
         nombre = ui.pedir_texto('Nombre completo', p.get('name', ''), validar=nombre_ok)
-        correo = ui.pedir_texto('Correo', p.get('email', ''), validar=correo_ok)
-        if (nombre, correo) != (p.get('name'), p.get('email')):
-            ui.cambiar(u, 'edit', u, stdin=f'{nombre}\n{correo}\n')
+        actual = '' if p.get('email') in (None, '-') else p['email']
+        correo = ui.pedir_texto('Correo (opcional)', actual, validar=correo_ok)
+        if (nombre, correo) != (p.get('name'), actual):
+            nuevo = '-' if actual and not correo else correo      # «-» quita el correo; vacío lo mantiene
+            ui.cambiar(u, 'edit', u, stdin=f'{nombre}\n{nuevo}\n')
     elif accion == 'cambiar-area':
         ui.pantalla('Cambiar de área a ' + quien)
         nuevo = ui.menu('Área nueva (cambia las carpetas a las que tiene acceso)', [(r, r) for r in roles if r != p['role']])
