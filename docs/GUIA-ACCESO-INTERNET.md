@@ -57,6 +57,24 @@ Los ajustes viven en `/etc/wv-vpn/internet.json` (se pueden editar a mano; despu
 - Que FreeDNS conteste *«Address ... has not changed»* es una respuesta buena: la IP ya estaba bien.
 - `sudo wv-internet estado` muestra el último intento. Para forzar uno: `sudo wv-internet actualizar`.
 
+### Qué proveedores de DNS sirven
+
+El actualizador no depende de un proveedor en particular. Sirve cualquiera que permita avisar la IP abriendo **una sola dirección `https` (puerto 443) que lleve la clave dentro**. No sirven los que piden usuario y contraseña aparte, cabeceras especiales o redirecciones. El nombre de dominio de la URL va en minúsculas.
+
+| Proveedor | ¿Sirve? | URL de actualización | ¿Detecta que el aviso falló? |
+|---|---|---|---|
+| FreeDNS (afraid.org) | Sí | `https://sync.afraid.org/u/CLAVE/` | Sí |
+| DuckDNS | Sí, con una limitación | `https://www.duckdns.org/update?domains=NOMBRE&token=CLAVE` | **No**: al fallar responde `KO` y queda registrado como correcto |
+| dynv6 | Probablemente | `https://dynv6.com/api/update?hostname=NOMBRE&ipv4=auto&token=CLAVE` | Si responde con un error HTTP |
+| Namecheap (dominio propio) | Sí | `https://dynamicdns.park-your-domain.com/update?host=HOST&domain=DOMINIO&password=CLAVE` | Dudoso: puede informar el error dentro de una respuesta correcta |
+| deSEC | Sin confirmar | Sus ejemplos envían la clave en una cabecera | |
+| No-IP, Dyn, YDNS | No | Piden usuario y contraseña aparte | |
+| Cloudflare | No | Su API exige cabeceras | |
+
+Ninguno se ha probado todavía con este servidor y los proveedores cambian sus direcciones: copie la URL que muestre el panel de su cuenta. Después de activar, ejecute `sudo wv-internet actualizar` y compruebe **en el panel del proveedor** que aparece su IP pública. Con DuckDNS y Namecheap esa comprobación es la única que asegura que el aviso funcionó.
+
+Si su proveedor no sirve, use su propio actualizador como se explica a continuación.
+
 ### Si prefiere su propio actualizador (cron)
 
 El tipo de actualizador **ninguno** (por defecto) no llama a nada: úselo si ya tiene su propio mecanismo, por ejemplo el de otro proveedor de DNS, o si prefiere **cron** al temporizador de systemd. Use uno u otro, nunca los dos a la vez.
