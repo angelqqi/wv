@@ -19,6 +19,7 @@ Requisitos: Ubuntu Server 26.04 recién instalado con OpenSSH, internet, una IP 
 ```bash
 git clone https://github.com/angelqqi/wv.git
 cd wv
+chmod +x install/install.sh
 sudo bash install/install.sh
 ```
 

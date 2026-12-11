@@ -115,6 +115,7 @@ Ya dentro del servidor:
 ```bash
 git clone https://github.com/angelqqi/wv.git
 cd wv
+chmod +x install/install.sh
 sudo bash install/install.sh
 ```
 
