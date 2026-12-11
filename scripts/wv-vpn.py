@@ -1514,7 +1514,7 @@ def f2b_ufw_rules():
     The ban lives in ufw, but Fail2ban only remembers it in memory: after a restart the rule stays and `fail2ban-client` no longer lists it."""
     rules = []
     for line in sh(['ufw', 'status'], check=False).splitlines():
-        m = re.match(r'Anywhere(?: \(v6\))?\s+(REJECT|DENY) IN\s+(\S+)\s+#\s*by Fail2Ban after \d+ attempts against (\S+)', line)
+        m = re.match(r'Anywhere(?: \(v6\))?\s+(REJECT|DENY)(?: IN)?\s+(\S+)\s+#\s*by Fail2Ban after \d+ attempts against (\S+)', line)
         if m:
             rules.append((m.group(3), m.group(2), m.group(1)))
     return rules
