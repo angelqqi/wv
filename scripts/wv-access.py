@@ -587,7 +587,7 @@ def report_events(a):
 
 
 def cmd_report(a):
-    since, events = report_events(a)
+    a.found = since, events = report_events(a)      # kept for --json: the logs are read only once
     title = f'Informe de accesos desde {since}' + (f', usuario {a.user}' if a.user else '') + \
         (', solo fuera de horario' if a.off_hours else '')
     text = report_text(events, title)
@@ -725,8 +725,9 @@ def cmd_test_mail(a):
         raise ValueError('; '.join(errors))
     subject, body = render('prueba_correo')
     r = mail_tool('send', '--subject', subject, '--config', path, inp=body)
-    print('ok: correo de prueba enviado' if r.returncode == 0 else r.stderr.strip())
-    return r.returncode
+    if r.returncode:
+        die(r.stderr.strip().removeprefix('ERROR: ') or 'no se pudo enviar el correo de prueba', r.returncode)
+    print('ok: correo de prueba enviado')
 
 
 # ---------- system ----------
@@ -830,7 +831,7 @@ def json_data(a, text):
     if a.cmd == 'holiday' and a.action == 'list':
         return {'feriados': read_json(os.path.join(ETC, 'holidays.json'))['holidays']}
     if a.cmd == 'report':
-        since, events = report_events(a)
+        since, events = a.found
         return {'desde': since, 'eventos': events}
     return None
 

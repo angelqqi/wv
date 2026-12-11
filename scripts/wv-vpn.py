@@ -402,12 +402,24 @@ def smb_users():
     return {x.split(':')[0] for x in sh(['pdbedit', '-L']).splitlines() if ':' in x}
 
 
+def flags_state(text):
+    """State according to the "Account Flags" line of one pdbedit record."""
+    m = re.search(r'Account Flags:\s*\[([^\]]*)\]', text)
+    flags = m.group(1) if m else ''
+    return 'disabled' if 'D' in flags else ('locked' if 'L' in flags else 'active')
+
+
 def smb_state(u):
     if u not in smb_users():
         return 'none'
-    m = re.search(r'Account Flags:\s*\[([^\]]*)\]', sh(['pdbedit', '-v', '-u', u]))
-    flags = m.group(1) if m else ''
-    return 'disabled' if 'D' in flags else ('locked' if 'L' in flags else 'active')
+    return flags_state(sh(['pdbedit', '-v', '-u', u]))
+
+
+def smb_states():
+    """{user: state} of every Samba account with a single call (for lists; smb_state asks about one)."""
+    records = re.split(r'^(?=Unix username:)', sh(['pdbedit', '-L', '-v']), flags=re.M)
+    found = ((re.match(r'Unix username:\s*(\S+)', r), r) for r in records)
+    return {m.group(1): flags_state(r) for m, r in found if m}
 
 
 def ufw_rules():
@@ -829,13 +841,16 @@ def cmd_rolenames(a):
 
 def cmd_list(a):
     print(f"{'USER':22}{'ROLE':22}{'VPN IP':14}{'STATE':10}{'SMB':10}{'PW EXPIRES':22}EXCEPTIONS")
-    sh_db = shadow()
-    for u in managed_users():
+    users = managed_users()
+    # read once for the whole list, not once per person (the app asks for this list all the time)
+    sh_db, reg = shadow(), registry()
+    smb, rules = (smb_states(), ufw_rules()) if users else ({}, {})
+    for u in users:
         ip = user_ip(u)
-        st = 'disabled' if is_disabled(u) else 'active'
+        st = 'disabled' if reg.get(u, {}).get('status') == 'disabled' else 'active'
         vip = ip or ('NO-IP' if has_vpn(u) else '-')
-        print(f"{u:22}{role_of(u):22}{vip:14}{st:10}{smb_state(u):10}{pw_expiry(sh_db.get(u)):22}"
-              f"{','.join(exceptions(ip)) or '-'}")
+        print(f"{u:22}{role_of(u):22}{vip:14}{st:10}{smb.get(u, 'none'):10}{pw_expiry(sh_db.get(u)):22}"
+              f"{','.join(rules.get(ip, []) if ip else []) or '-'}")
 
 
 def cmd_show(a):
@@ -1776,20 +1791,34 @@ def audit_problems():
     return bad
 
 
+def tool_report(cmd):
+    """Lines printed by another tool's own check, and why it did not run (empty list if it did).
+    Those checks exit 0 even when they find problems, so any other code means the check itself failed."""
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, errors='replace')
+    except OSError as e:
+        return [], [f'no se pudo comprobar: {e}']
+    lines = [x for x in r.stdout.splitlines() if x.strip()]
+    if not r.returncode:
+        return lines, []
+    why = (r.stderr.strip().splitlines() or [f'código {r.returncode}'])[-1].removeprefix('ERROR: ')
+    return lines, [f'no se pudo comprobar: {why}']
+
+
 def access_problems():
     """Access records and alerts: wv-access checks itself (timer, settings, mail, firewall)."""
     if not os.access(WVACCESS, os.X_OK):
         return [f'accesos: {WVACCESS} no está instalado (sudo wv-install --etapa 14)']
-    out = sh([WVACCESS, 'health'], check=False)
-    return [f'access: {x}' for x in out.splitlines() if x.strip()]
+    lines, failed = tool_report([WVACCESS, 'health'])
+    return [f'access: {x}' for x in lines + failed]
 
 
 def integrity_problems(quick=False):
     """File integrity: wv-aide checks itself (settings, timer, baseline) and compares the files now."""
     if not os.access(WVAIDE, os.X_OK):
         return [f'integridad: {WVAIDE} no está instalado (sudo wv-install --etapa 16)']
-    out = sh([WVAIDE, 'health'] + (['--cached'] if quick else []), check=False)
-    return [('note: integrity: ' + x[6:] if x.startswith('note: ') else f'integrity: {x}') for x in out.splitlines() if x.strip()]
+    lines, failed = tool_report([WVAIDE, 'health'] + (['--cached'] if quick else []))
+    return [('note: integrity: ' + x[6:] if x.startswith('note: ') else f'integrity: {x}') for x in lines + failed]
 
 
 def internet_problems():
@@ -1797,8 +1826,8 @@ def internet_problems():
     prog = '/usr/local/sbin/wv-internet'
     if not os.path.exists(prog):
         return []
-    r = subprocess.run([prog, 'verificar'], capture_output=True, text=True)
-    return [x for x in r.stdout.splitlines() if x.strip()]
+    lines, failed = tool_report([prog, 'verificar'])
+    return lines + [f'internet: {x}' for x in failed]
 
 
 # ---------- VPN server certificate ----------
@@ -2920,7 +2949,7 @@ def main():
         if a.json:
             common.run_json(a, json_data)
         a.fn(a)
-    except RuntimeError as e:
+    except (RuntimeError, ValueError, KeyError, OSError) as e:
         die(str(e))
 
 

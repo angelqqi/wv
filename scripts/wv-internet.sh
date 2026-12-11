@@ -106,8 +106,9 @@ if op == 'get':
     v = {'activo': 'si' if d.get('activo') is True else 'no', 'direccion': d.get('direccion', ''),
          'tipo': a.get('tipo', 'ninguno'), 'url': a.get('url', '')}[k]
     print(v)
-if op == 'set':                       # set ACTIVO DIRECCION TIPO URL  (valida antes de guardar)
-    activo, dire, tipo, url = args
+if op == 'set':                       # set ACTIVO DIRECCION TIPO, URL en WV_URL (valida antes de guardar)
+    activo, dire, tipo = args
+    url = os.environ.get('WV_URL', '')   # la URL lleva una clave: por el entorno, nunca como argumento
     # al pegar desde otro programa suelen venir espacios o saltos de linea (Windows: \r) en los extremos
     d = {'activo': activo == 'si', 'direccion': dire.strip().lower(), 'actualizador': {'tipo': tipo, 'url': url.strip()}}
     bad = problems(d)
@@ -228,11 +229,11 @@ case ${1:-} in
     [ -n "${2:-}" ] || fail "uso: wv-internet activar DIRECCION [URL-de-actualizacion | -]"
     url=${3:-}; [ "$url" != "-" ] || IFS= read -r url || url=     # "-": la URL (lleva una clave) llega por la entrada estandar
     if [ -n "$url" ]; then t=url; else t=ninguno; fi
-    pyjson set si "$2" "$t" "$url" || fail "no se activo nada: corrija lo anterior"
+    WV_URL=$url pyjson set si "$2" "$t" || fail "no se activo nada: corrija lo anterior"
     aplicar; echo "Acceso desde internet ACTIVADO para ${2,,}. Falta el reenvio del puerto UDP 1194 en el router." ;;
   desactivar)
     bloquear
-    pyjson set no "$(get direccion)" "$(get tipo)" "$(get url)" || fail "ajustes no validos"
+    WV_URL=$(get url) pyjson set no "$(get direccion)" "$(get tipo)" || fail "ajustes no validos"
     aplicar; echo "Acceso desde internet APAGADO: la VPN vuelve a aceptar solo la red local." ;;
   *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
