@@ -46,7 +46,7 @@ La base queda en `/var/lib/aide/aide.db`.
 
 Si el único cambio es `/etc/webmin/miniserv.conf`, `wv-vpn check` lo muestra como `note:` y no como problema, porque abrir una terminal en Webmin lo modifica sin que sea una manipulación. Una nota sola no genera el correo diario. Si ese archivo cambia junto con otros, o desaparece o aparece uno nuevo, sale como problema, como siempre.
 
-El encabezado del menú principal repite el resultado de la última comparación, con su fecha, para no demorar la pantalla.
+El cuadro **Pendiente** de Inicio repite el resultado de la última comparación, con su fecha, para no demorar la pantalla.
 
 ## 5. Investigar un cambio
 
@@ -66,7 +66,7 @@ Si un cambio no tiene explicación, **no actualices la base**. Conserva el infor
 
 1. `sudo wv-app` > Vigilancia > Revisar y aprobar.
 2. Lee el informe completo.
-3. Si todo tiene explicación, escribe `ACEPTAR`. Con cualquier otra respuesta no cambia nada.
+3. Si todo tiene explicación, elige `Sí, aprobarlos`. Con `No, cancelar` no cambia nada.
 
 **Desde la terminal:**
 
@@ -79,7 +79,7 @@ Se acepta exactamente la base que se preparó junto con el informe leído. La re
 
 **Ojo:** aceptar incluye todos los cambios del informe; no se puede elegir. Lo que cambie después de la revisión aparecerá en la comparación siguiente.
 
-Quién creó o actualizó la base queda en `sudo wv-aide history` (menú: Historial de la base). Los informes revisados quedan en `/var/log/wv-aide/`.
+Quién creó o actualizó la base queda en `sudo wv-aide history` (en la app: Servidor > Integridad de archivos > Historial). Los informes revisados quedan en `/var/log/wv-aide/`.
 
 ## 7. Ajustar la configuración
 
@@ -103,7 +103,7 @@ sudo wv-aide accept
 
 El menú aplica los cambios solo, pero la base hay que actualizarla igual. No edites `/etc/aide/aide.conf`: se genera a partir de `aide.json`.
 
-El correo se configura en Servidor > Accesos y avisos. Su hora es `daily_time` de `access.json`, no la de AIDE.
+El correo se configura en Servidor > Correo de avisos. Su hora es `daily_time` de `access.json`, no la de AIDE.
 
 ## 8. Problemas frecuentes
 

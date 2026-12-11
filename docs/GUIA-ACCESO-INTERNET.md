@@ -41,7 +41,7 @@ La dirección debe ser un nombre de dominio o una IPv4 pública. Una IP fija no 
 
 ## Ver el estado y apagar
 
-En el menú, la misma pantalla trae **Actualizar ahora el DNS**, **Apagar** y **Ver estado completo**. Con comandos:
+En el menú, la misma pantalla trae **Cambiar**, **Actualizar ahora** y **Apagar**, y muestra el estado. Con comandos:
 
 ```
 sudo wv-internet estado      # si está activo, la dirección y el último aviso al DNS
@@ -79,7 +79,7 @@ Si su proveedor no sirve, use su propio actualizador como se explica a continuac
 
 El tipo de actualizador **ninguno** (por defecto) no llama a nada: úselo si ya tiene su propio mecanismo, por ejemplo el de otro proveedor de DNS, o si prefiere **cron** al temporizador de systemd. Use uno u otro, nunca los dos a la vez.
 
-La idea es la misma en cualquier proveedor: cada pocos minutos el servidor abre una URL que el proveedor entrega y que le dice «mi IP pública actual es esta». Esa URL lleva una clave, así que se guarda en un archivo que solo lee `root`, no dentro del comando de cron, donde la vería cualquiera con `ps`. Pasos generales:
+La idea es la misma en cualquier proveedor: cada pocos minutos el servidor abre una URL que el proveedor entrega y que le dice «mi IP pública actual es esta». Esa URL lleva una clave, así que se guarda en un archivo que solo lee `root`, no dentro del comando de cron, donde la vería cualquiera con `ps`. Pasos generales (se hacen desde la consola del servidor con la cuenta inicial: el `sudo` de `adm-USUARIO` no permite instalar ni editar):
 
 1. **Instalar cron**, si no está (Ubuntu Server no siempre lo trae): `sudo apt install cron`.
 2. **Guardar la URL** en un archivo de configuración de curl, solo legible por `root`:

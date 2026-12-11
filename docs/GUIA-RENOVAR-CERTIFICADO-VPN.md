@@ -27,7 +27,7 @@ Para ver el estado en cualquier momento: `sudo wv-vpn cert estado`, o la app: `s
 
 ## Renovar sin cortar a nadie
 
-El menú **Certificado VPN** hace todos estos pasos y muestra solo los que corresponden a cada momento. Los comandos equivalentes:
+En la app, **Servidor** → **Certificado de la VPN** hace todos estos pasos y muestra solo los que corresponden a cada momento. Los comandos equivalentes:
 
 ### 1. Preparar el certificado nuevo
 
@@ -93,7 +93,7 @@ Los plazos viven en `/etc/wv-vpn/cert.json`:
 | `validity_days` | Días de vigencia del **próximo** certificado | 825 | 365 a 825 |
 | `warn_days` | Días antes del vencimiento en que se avisa | 90 | 30 a 180 |
 
-Edite el archivo (`sudo nano /etc/wv-vpn/cert.json`) y compruebe con `sudo wv-cert-policy`: muestra los dos valores o explica qué corregir. Un archivo mal escrito no detiene el sistema: `wv-vpn check` lo marca como problema.
+Edite el archivo desde la consola del servidor, con la cuenta inicial (`sudo nano /etc/wv-vpn/cert.json`) y compruebe con `sudo wv-cert-policy`: muestra los dos valores o explica qué corregir. Un archivo mal escrito no detiene el sistema: `wv-vpn check` lo marca como problema.
 
 ## Qué esperar en el registro y en la integridad
 

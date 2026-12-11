@@ -31,27 +31,27 @@ Con comandos: `sudo wv-vpn area-add NOMBRE`. Se puede dar acceso al crearla: `su
 
 ## Dar de alta a una persona en un área
 
-**Nuevo usuario** → elegir el área. El menú pregunta **¿Podrá entrar desde fuera de la oficina?** La respuesta normal es **No**.
+**Nuevo usuario** → elegir el área. La app pregunta **¿Podrá entrar desde fuera (VPN)?** La respuesta normal es **No**.
 
 ## Acceso desde fuera de la oficina (persona de un área)
 
 Es una excepción, persona por persona. Úsela solo si hace falta. Para que la persona se conecte desde su casa o su celular, el servidor debe tener encendido el acceso desde internet, que viene apagado: ver `GUIA-ACCESO-INTERNET.md`.
 
-- **Dar:** **Usuarios** → la persona → **Datos, rol y acceso remoto** → **Dar acceso remoto (VPN)**. Se muestran, una sola vez, sus claves y el código QR; se entregan como se explica en `GUIA-PRIMER-ADMINISTRADOR.md`.
-- **Quitar:** la misma pantalla → **Quitar acceso remoto (VPN)**. Su perfil deja de servir. Las carpetas siguen funcionando en la oficina.
+- **Dar:** **Usuarios** → la persona → **Dar acceso remoto**. Se muestran, una sola vez, sus claves y el código QR; se entregan como se explica en `GUIA-APP.md`.
+- **Quitar:** su ficha → **Quitar acceso remoto**. Su perfil deja de servir. Las carpetas siguen funcionando en la oficina.
 - La revisión (`sudo wv-vpn check`) muestra una línea `note: remote VPN access: …` con quienes lo tienen. Es un aviso, no un problema.
 
 Las personas de `sistemas` y `direccion` tienen VPN siempre: no se les puede quitar, solo cambiarlas de rol o deshabilitarlas.
 
 ## Cambiar a una persona de área o de rol
 
-**Usuarios** → la persona → **Datos, rol y acceso remoto** → **Cambiar rol o área**.
+**Usuarios** → la persona → **Cambiar de área**.
 
 | Cambio | Qué pasa con su acceso remoto |
 |---|---|
 | de un área a otra | se mantiene como estaba (si lo tenía, conserva la misma IP y el mismo perfil) |
 | de un área a `sistemas` o `direccion` | pasa a tener VPN, con una IP del bloque de ese rol |
-| de `sistemas` o `direccion` a un área | el menú **pregunta**: conservar el acceso remoto o quitarlo. No hay una opción por defecto |
+| de `sistemas` o `direccion` a un área | si tiene acceso remoto, lo conserva; se puede quitar después desde su ficha |
 
 La persona deja la carpeta anterior y entra en la nueva. Las sesiones abiertas conservan el acceso anterior hasta que se reconecten.
 
@@ -65,9 +65,9 @@ Cada carpeta tiene un **grupo dueño** (el área del mismo nombre), que siempre 
 | **solo ver** (`ro`) | Abre y copia archivos. No crea, modifica ni borra |
 | **edita** (`rw`) | Crea, modifica y borra, igual que el grupo dueño |
 
-El permiso es del **grupo**, no de una persona: vale para todos los que estén en él. `sistemas` no recibe acceso a otras carpetas: sus administradores ya pueden llegar a los archivos con `sudo`.
+El permiso es del **grupo**, no de una persona: vale para todos los que estén en él. `sistemas` no recibe acceso a otras carpetas: quien necesite llegar a los archivos como administrador lo hace desde la consola del servidor.
 
-**En la app:** **Áreas y carpetas** → **Permisos**, cambiar las casillas, revisar abajo lo que vería cada grupo, **Aplicar…** y confirmar.
+**En la app:** **Áreas y carpetas** → **Permisos de carpetas**, elegir la carpeta, cambiar el acceso de cada grupo, **Aplicar los cambios** y confirmar.
 
 **Con comandos:**
 
@@ -89,13 +89,13 @@ Se crea un área **sin personas** (por ejemplo `comun`) y se da `edita` o `solo 
 **Los archivos nunca se borran.** Al eliminar un área:
 
 - La carpeta se mueve a `/srv/samba/_archivo/NOMBRE-AAAAMMDD-HHMMSS`.
-- Solo el administrador (con `sudo`) puede verla. **No se ve en la red.**
+- Solo se puede ver desde la consola del servidor. **No se ve en la red.**
 - Siguen ocupando espacio en el disco hasta que alguien los borre a mano. Incluir esa carpeta en los respaldos.
 - La app muestra la ruta exacta antes de confirmar y pide escribir el nombre del área.
 - Los permisos que el grupo del área tenía sobre otras carpetas se quitan.
 - No se puede eliminar un área que todavía tiene personas, aunque estén deshabilitadas: primero hay que cambiarlas de área o eliminarlas.
 
-**Ver lo archivado** (como administrador, `adm-USUARIO`):
+**Ver lo archivado** (en la consola del servidor, con la cuenta inicial; el `sudo` de `adm-USUARIO` no permite estos comandos, ni los de copia que siguen):
 
 ```bash
 sudo ls /srv/samba/_archivo
@@ -129,17 +129,17 @@ Si una carpeta de un área falta o tiene mal los permisos (la revisión lo indic
 
 Sirve para mover el servidor a otra IP, otro router u otros servidores DNS, o para cambiar el PC de administración que nunca se bloquea. Conviene hacerlo con calma: hay que poder abrir una **conexión nueva** al servidor con la dirección nueva.
 
-1. `sudo wv-app` → **Servidor** → **Red del servidor** → **Cambiar la dirección**.
-2. Escribir los datos nuevos (vacío = no cambiar), revisar la vista previa y confirmar.
+1. `sudo wv-app` → **Servidor** → **Red del servidor** → **Cambiar la red**.
+2. Revisar o escribir los datos (Enter deja el actual), ver qué cambiará y escribir `CAMBIAR RED`.
 3. Unos segundos después la dirección cambia y la conexión actual se corta.
-4. **En menos de 5 minutos**, abrir una conexión **nueva** a la IP nueva y ejecutar `sudo wv-app` → **Servidor** → **Red del servidor** → **Confirmar el cambio pendiente** (o `sudo wv-setip --confirmar`).
+4. **En menos de 5 minutos**, abrir una conexión **nueva** a la IP nueva y ejecutar `sudo wv-app` → **Servidor** → **Red del servidor** → **Confirmar el cambio** (o `sudo wv-setip --confirmar`).
 
 Si no se confirma a tiempo, el servidor **vuelve solo** a la configuración anterior. Tampoco se acepta la confirmación desde la conexión vieja: así queda demostrado que la dirección nueva funciona.
 
-Al confirmar, el servidor actualiza solo las reglas del firewall de la red local, los datos de la instalación, la dirección a la que apuntan los perfiles VPN nuevos y la lista de PC que nunca se bloquean. **Los perfiles VPN ya entregados siguen apuntando a la dirección anterior:** hay que regenerarlos (**Red del servidor** → **Regenerar los perfiles VPN**) y entregarlos otra vez a cada persona con VPN.
+Al confirmar, el servidor actualiza solo las reglas del firewall de la red local, los datos de la instalación, la dirección a la que apuntan los perfiles VPN nuevos y la lista de PC que nunca se bloquean. **Los perfiles VPN ya entregados siguen apuntando a la dirección anterior:** hay que entregarlos otra vez a cada persona con VPN (**Usuarios** → la persona → **Perfil VPN**).
 
 El cambio solo se puede pedir desde un equipo que esté en la red nueva.
 
 ## Después de cualquier cambio
 
-Crear áreas, personas o cambiar la red modifica archivos que el servidor vigila. La revisión de integridad mostrará esos cambios hasta que alguien los lea y los acepte: **Servidor** → **Integridad** (ver `GUIA-AIDE.md`). Es normal, no una avería.
+Crear áreas, personas o cambiar la red modifica archivos que el servidor vigila. La revisión de integridad mostrará esos cambios hasta que alguien los lea y los acepte: **Vigilancia** → **Revisar y aprobar los cambios** (ver `GUIA-AIDE.md`). Es normal, no una avería.

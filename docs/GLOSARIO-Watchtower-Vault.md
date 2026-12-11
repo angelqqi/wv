@@ -210,7 +210,6 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **Módulos de Webmin** — secciones del panel. *(Cada administrador ve seis, definidos en una lista versionada.)*
 - **Inyección de comandos** — meter órdenes en un campo para ejecutarlas. *(Se evita con menús validados.)*
 - **ACL de Webmin** — define qué módulos ve cada usuario.
-- **`wv-run.sh`** — wrapper propio que ejecuta por SSH y registra en `COMMANDS.log`.
 - **`COMMANDS.log` / `LOG.md`** — bitácora de comandos y de decisiones.
 - **qrencode** — genera códigos QR. *(QR del OTP.)*
 - **OpenSSL** — herramienta de criptografía y certificados.
@@ -219,7 +218,7 @@ Definiciones breves de los términos, protocolos, programas y conceptos usados e
 - **Instalador por etapas** — `install/install.sh`: lleva un Ubuntu nuevo al servidor completo en 18 etapas repetibles.
 - **Cloudflare Tunnel** — túnel de acceso saliente sin abrir puertos. *(Descartado: se usa UDP 1194 opcional.)*
 - **Correo de avisos (`wv-mail`)** — envío cifrado por un proveedor externo; el servidor no recibe correo. *(Solo ingresos fuera de horario y resultados de `check`; salida 587.)*
-- **`wv-app`** — app de terminal para administrar el servidor sin comandos. *(`sudo wv-app`; Textual.)*
+- **`wv-app`** — app de terminal para administrar el servidor sin comandos. *(`sudo wv-app`; Rich y questionary.)*
 
 ## 10. Criptografía
 

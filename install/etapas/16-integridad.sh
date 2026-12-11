@@ -13,7 +13,7 @@ if cuenta_abierta; then
   printf '\n   Todavia no se crea la base de integridad: la cuenta inicial sigue abierta.\n'
   printf '   1. sudo wv-app: crear la persona de TI y su cuenta de administracion (si aun no existen).\n'
   printf '   2. Entrar por SSH como ese administrador y cerrar la cuenta inicial (sudo wv-app, Servidor > Instalacion).\n'
-  printf '   3. En esa sesion: sudo wv-install\n'
+  printf '   3. En esa sesion: sudo wv-install --etapa 16 y despues sudo wv-install --etapa 17\n'
   exit "$WAIT_CODE"
 fi
 

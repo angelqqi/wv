@@ -33,7 +33,7 @@ wv-vpn check
 
 ## 4. Saber quién ocupa el espacio (cuenta inicial o root)
 
-Estos comandos leen las carpetas de las áreas, que solo puede leer root, y la lista cerrada de `sudo` de los `adm-*` **no** incluye `du` ni `find`. Se hacen por consola con la cuenta inicial (la misma del camino de emergencia; si ya se cerró, hay que reabrirla con el procedimiento de `GUIA-PRIMER-ADMINISTRADOR.md`):
+Estos comandos leen las carpetas de las áreas, que solo puede leer root, y la lista cerrada de `sudo` de los `adm-*` **no** incluye `du` ni `find`. Se hacen por consola con la cuenta inicial (la del camino de emergencia: sigue entrando en la consola aunque esté cerrada para la red):
 
 ```
 du -sh /srv/samba/* | sort -h

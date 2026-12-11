@@ -233,9 +233,9 @@ confirm() {
   echo "Cambio confirmado: el servidor queda en $(get "$CONFIG" address)."
   if [ -n "$stale" ]; then
     echo "Perfiles VPN con la direccion anterior:$stale"
-    echo "Regenerelos (menu de administracion: Servidor > Red del servidor) y entreguelos de nuevo a cada persona."
+    echo "Entreguelos de nuevo a cada persona (app: Usuarios > su ficha > Perfil VPN)."
   fi
-  echo "La revision de integridad mostrara estos cambios: revisela y aceptela (Servidor > Integridad)."
+  echo "La revision de integridad mostrara estos cambios: revisela y aceptela (Vigilancia > Revisar y aprobar)."
 }
 
 show_current() {
