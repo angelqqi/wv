@@ -8,6 +8,7 @@ PLAZO_LECTURA = int(os.environ.get('WV_PLAZO_LECTURA', 180))   # segundos que se
 PLAZO_COMPARAR = 600        # «Comparar ahora» revisa los archivos vigilados: puede tardar más
 VIGENCIA_INICIO = 60       # segundos que Inicio reutiliza lo leído
 CANDADO = os.environ.get('WV_LOCK', '/run/lock/wv-app.lock')   # una sola app abierta a la vez
+CANDADO_OCUPADO = CANDADO + '.ocupado'                         # la app lo tiene mientras aplica un cambio o muestra claves
 
 AJUSTES = [('internet', 'Acceso desde internet'), ('correo', 'Correo de avisos'), ('horario', 'Horario y feriados'),
            ('certificado', 'Certificado de la VPN'), ('red', 'Red del servidor'), ('plazos', 'Plazos de vencimiento'),

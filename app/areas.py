@@ -1,6 +1,7 @@
 """Áreas y carpetas: quién entra a cada carpeta y si solo ve o también edita."""
 from rich.markup import escape
 
+import candado
 import constantes as K
 import datos as d
 import ui
@@ -118,13 +119,14 @@ def cambiar_area(titulo, texto, ordenes, escribir=None, aceptar='Sí, aplicar'):
     if not ui.confirmar(titulo, texto + '\n\n' + '\n'.join(lineas), escribir=escribir, aceptar=aceptar):
         return False
     hechas = 0
-    for orden in ordenes:     # cada orden es todo o nada; si una falla, las siguientes no se intentan
-        try:
-            ui.trabajar(d.cambiar, *orden)
-        except d.Fallo as e:
-            ui.avisar(f'No se hizo el cambio: {e}' + (f' ({hechas} de {len(ordenes)} sí se aplicaron)' if hechas else ''), 'bold red')
-            break
-        hechas += 1
+    with candado.ocupado():     # varias órdenes seguidas: otra app con --forzar no puede cerrar esta entre una y otra
+        for orden in ordenes:     # cada orden es todo o nada; si una falla, las siguientes no se intentan
+            try:
+                ui.trabajar(d.cambiar, *orden)
+            except d.Fallo as e:
+                ui.avisar(f'No se hizo el cambio: {e}' + (f' ({hechas} de {len(ordenes)} sí se aplicaron)' if hechas else ''), 'bold red')
+                break
+            hechas += 1
     if hechas == len(ordenes):
         ui.avisar('Listo.')
     return hechas > 0

@@ -6,6 +6,7 @@ import signal
 import subprocess
 import time
 
+import candado
 import constantes as K
 
 BIN_DIR = os.environ.get('WV_BIN_DIR', '/usr/local/sbin')
@@ -97,7 +98,11 @@ def llamar(herramienta, *args, stdin='', lectura=False, json_=True, plazo=K.PLAZ
     cmd = [os.path.join(BIN_DIR, herramienta), *args, *(['--json'] if json_ else [])]
     opciones = {'input': stdin, 'capture_output': True, 'text': True, 'errors': 'replace', 'env': ENV}
     try:
-        r = leer_con_plazo(cmd, opciones, plazo) if lectura else ejecutar_hasta_el_final(cmd, opciones)
+        if lectura:
+            r = leer_con_plazo(cmd, opciones, plazo)
+        else:
+            with candado.ocupado():     # un cambio no se corta: `--forzar` de otra app espera
+                r = ejecutar_hasta_el_final(cmd, opciones)
     except FileNotFoundError:
         raise Fallo(f'{herramienta} no está instalada en este servidor')
     except subprocess.TimeoutExpired:

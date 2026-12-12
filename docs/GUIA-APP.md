@@ -27,7 +27,7 @@ Las imágenes muestran datos de ejemplo.
 | F5 o Ctrl+R | volver a leer los datos del servidor |
 | Escribir | filtrar la lista de usuarios por nombre o área |
 
-Para salir, elija **Salir** en Inicio. Si pasan **10 minutos** sin tocar nada, avisa un minuto antes y se cierra. Solo puede haber una app abierta a la vez: si otro usuario la tiene, lo indica. La opción **Ayuda** resume las teclas.
+Para salir, elija **Salir** en Inicio. Si pasan **10 minutos** sin tocar nada, avisa un minuto antes y se cierra. Solo puede haber una app abierta a la vez: si otro administrador la tiene, lo indica (ver [«La app ya está abierta»](#si-algo-falla)). La opción **Ayuda** resume las teclas.
 
 ![Ayuda](img/app/ayuda.png)
 
@@ -309,6 +309,7 @@ Los demás cambios no cortan nada.
 
 - El mensaje de error viene en español y casi siempre dice qué corregir.
 - «La app no está instalada»: ejecutar desde la consola `sudo wv-install --etapa 08` (necesita internet).
+- «La app ya está abierta por …»: otro administrador la tiene abierta, o quedó abierta en una terminal que nadie usa (se cierra sola a los 10 minutos). Si hace falta cerrarla ya, ejecutar `sudo wv-app --forzar`: muestra quién la tiene y pide confirmar. Si esa sesión está aplicando un cambio o mostrando claves que no se pueden volver a ver, espera a que termine (Ctrl+C cancela la espera sin cerrar nada); si no, la cierra y abre la suya. Un cambio nunca se corta.
 - Si se pierde la conexión mientras se cambiaba algo, el cambio termina igual; al volver a entrar se ve el resultado.
 - Caracteres rotos en la pantalla: usar una terminal con UTF-8.
 - Un error inesperado no cierra la app; indica el archivo donde dejó el detalle.

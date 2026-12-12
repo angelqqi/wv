@@ -2,7 +2,6 @@
 """Watchtower Vault: app de administración por menús (Rich + questionary) sobre las herramientas wv-*.
 Cada pantalla lee con --json y cada cambio lo hace la herramienta; aquí no se valida nada que ella ya valide.
 Se dibuja en la pantalla alternativa de la terminal: al salir, la terminal queda como estaba."""
-import fcntl
 import os
 import signal
 import sys
@@ -14,6 +13,7 @@ from rich.markup import escape
 
 import avisos
 import cache
+import candado
 import constantes as K
 import datos as d
 import servidor
@@ -144,38 +144,30 @@ def inicio():
             ui.avisar(f'Error inesperado ({type(e).__name__}). Detalle en {ruta}', 'bold red')
 
 
-def candado():
-    """Deja una sola app abierta. El candado se suelta solo al terminar el proceso, aunque lo maten."""
-    try:
-        fd = os.open(K.CANDADO, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
-    except OSError as e:
-        sys.exit(f'ERROR: no se pudo abrir {K.CANDADO}: {e.strerror}')
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        quien = os.read(fd, 200).decode(errors='replace').strip()
-        sys.exit('ERROR: la app ya está abierta' + (f' por {quien}' if quien else ''))
-    usuario = os.environ.get('SUDO_USER') or os.environ.get('USER') or 'root'
-    os.ftruncate(fd, 0)
-    os.write(fd, f'{usuario} en {os.ttyname(0)} desde las {time.strftime("%H:%M")}'.encode())
-    return fd      # sin cerrar: cerrarlo soltaría el candado
+def pedir_cierre(*_):
+    """TERM sin cambio en curso (otra app con --forzar espera el candado ocupado antes de enviarla): se sale como al cerrar la terminal."""
+    raise d.Cerrado
 
 
 def main():
     if os.geteuid() != 0 and not os.environ.get('WV_SIN_ROOT'):     # WV_SIN_ROOT: solo para pruebas con herramientas falsas
         sys.exit('ERROR: ejecutar con sudo')
+    if sys.argv[1:] not in ([], ['--forzar']):
+        sys.exit('Uso: sudo wv-app [--forzar]')
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         sys.exit('ERROR: se necesita una terminal')
-    candado()
+    candado.tomar(forzar=bool(sys.argv[1:]))
     # Ctrl+C vale dentro de una pregunta (ahí es una tecla y vuelve un paso) y durante una lectura, que cancela
     # (llamadas.leer_con_plazo). Mientras se cambia algo o se muestran claves no hace nada.
     signal.signal(signal.SIGINT, lambda *_: None)
+    signal.signal(signal.SIGTERM, pedir_cierre)
     try:
         with ui.con.screen(hide_cursor=False):
             inicio()
     except ui.Inactivo:
         print(f'La app se cerró tras {max(1, K.INACTIVIDAD // 60)} minutos sin uso.')
     except d.Cerrado:
+        print('La app se cerró: otro administrador la abrió con --forzar, o se cerró la terminal.', file=sys.stderr)
         sys.exit(1)
 
 

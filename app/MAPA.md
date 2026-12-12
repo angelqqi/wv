@@ -26,7 +26,8 @@ Para un ajuste: busque la fila, abra **solo** ese archivo y corra la prueba. Si 
 | Qué se lee y qué se cambia en las herramientas `wv-*` | `datos.py` | `cambiar`, una función por lectura |
 | Cómo se ejecuta una herramienta; cancelar con Ctrl+C | `llamadas.py` | `llamar`, `leer_con_plazo`, `ejecutar_hasta_el_final` |
 | Tiempo límite de las lecturas | `constantes.py` | `PLAZO_LECTURA`, `PLAZO_COMPARAR` |
-| Una sola app abierta, Ctrl+C fuera de las preguntas | `app.py` | `candado`, `main` |
+| Una sola app abierta; `--forzar` espera si hay un cambio o claves en pantalla | `candado.py` | `tomar`, `ocupado` |
+| Ctrl+C fuera de las preguntas, cierre pedido (TERM) | `app.py` | `main`, `pedir_cierre` |
 | Textos, reglas y plazos fijos | `constantes.py` | |
 | Prueba sin servidor | `pruebas/probar.py` | herramientas falsas en `pruebas/bin/` |
 

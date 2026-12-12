@@ -7,6 +7,7 @@ from rich.panel import Panel
 from rich.text import Text
 
 import cache
+import candado
 import datos as d
 import tema
 from preguntas import RECARGAR, Atras, Inactivo, preguntar      # las pantallas los usan como ui.Atras, ui.RECARGAR...
@@ -141,26 +142,29 @@ def trabajar(fn, *args, **kw):
 
 def cambiar(usuario, *args, stdin='', quien='', forzar=None):
     """Cambio con wv-vpn. Si lo protege (--force), segunda confirmación escribiendo el usuario (o la palabra de `forzar`).
-    Devuelve el sobre, o None si no se hizo. Las claves que traiga se entregan aquí."""
-    try:
+    Devuelve el sobre, o None si no se hizo. Las claves que traiga se entregan aquí.
+    Todo va dentro de «ocupado»: entre el cambio y la entrega de sus claves no queda un hueco en que otra app con --forzar
+    pueda cerrar esta y perderlas."""
+    with candado.ocupado():
         try:
-            r = trabajar(d.cambiar, *args, stdin=stdin)
+            try:
+                r = trabajar(d.cambiar, *args, stdin=stdin)
+            except d.Fallo as e:
+                if not e.forzable:
+                    raise
+                titulo, aviso, palabra = forzar or ('Protección del servidor', 'Si sigue, puede dejar al servidor sin quien lo administre.', usuario)
+                if not confirmar(titulo, f'{e}\n\n{aviso}', escribir=palabra, aceptar='Hacerlo de todos modos',
+                                 persona=None if forzar else quien or usuario):
+                    return None
+                r = trabajar(d.cambiar, *args, '--force', stdin=stdin)
         except d.Fallo as e:
-            if not e.forzable:
-                raise
-            titulo, aviso, palabra = forzar or ('Protección del servidor', 'Si sigue, puede dejar al servidor sin quien lo administre.', usuario)
-            if not confirmar(titulo, f'{e}\n\n{aviso}', escribir=palabra, aceptar='Hacerlo de todos modos',
-                             persona=None if forzar else quien or usuario):
-                return None
-            r = trabajar(d.cambiar, *args, '--force', stdin=stdin)
-    except d.Fallo as e:
-        avisar(f'No se hizo el cambio: {e}', 'bold red')
-        return None
-    if r.get('secretos'):
-        from entrega import entregar    # aquí: entrega.py usa este módulo
-        entregar(usuario, r['secretos'])
-    avisar('Listo.')
-    return r
+            avisar(f'No se hizo el cambio: {e}', 'bold red')
+            return None
+        if r.get('secretos'):
+            from entrega import entregar    # aquí: entrega.py usa este módulo
+            entregar(usuario, r['secretos'])
+        avisar('Listo.')
+        return r
 
 
 def aplicar(herramienta, *args, stdin='', json_=True, aviso='Listo.'):

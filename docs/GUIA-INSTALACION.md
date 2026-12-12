@@ -516,7 +516,9 @@ Los comandos se ejecutan **en el servidor**, conectado por SSH como `adm-USUARIO
 
 ### `wv-app`
 
-`sudo wv-app` abre la app. No tiene opciones.
+`sudo wv-app` abre la app. Solo puede haber una abierta: si hay otra, lo dice y no abre.
+
+`sudo wv-app --forzar` cierra la que esté abierta y abre una nueva. Muestra quién la tiene y pide confirmar. Si esa app está aplicando un cambio o mostrando claves que no se pueden volver a ver, espera a que termine; Ctrl+C cancela la espera sin cerrar nada.
 
 ### `wv-vpn`: usuarios, VPN, áreas y administradores
 
